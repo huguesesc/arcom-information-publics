@@ -34,6 +34,6 @@ Initial non-elevated pip access failed under network restrictions; the authorise
 
 Private repository: https://github.com/huguesesc/arcom-information-publics
 
-Main is the stable integration branch; contributors use separate branches and reviewed pull requests. No collaborators have been invited. Branch protection is assessed after the initial push; **do not infer server enforcement from this workflow description**. The completion message reports the observed API result. No paid plan change is authorised.
+Main is the stable integration branch; contributors use separate branches and reviewed pull requests. No collaborators have been invited. Branch protection was attempted after the initial push. GitHub returned HTTP 403: "Upgrade to GitHub Pro or make this repository public to enable this feature." The repository remains private; no plan change was made. **Main is not server-protected: branch/PR review is a team convention.** Hugues initially merges reviewed changes; do not push directly to main.
 
-The refinement backlog is in `BACKLOG.md` and will also be represented as GitHub issues. No analytical-scope recommendation or dashboard refinement was adopted/implemented by this setup.
+The refinement backlog is in `BACKLOG.md` and [GitHub issues](https://github.com/huguesesc/arcom-information-publics/issues). No analytical-scope recommendation or dashboard refinement was adopted/implemented by this setup.

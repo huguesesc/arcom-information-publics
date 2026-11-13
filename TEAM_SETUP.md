@@ -35,6 +35,6 @@ In GitHub Desktop select **main**, click **Fetch origin**, then **Pull origin** 
 
 Agree who edits each task/file; pull before starting; use small branches and PRs. Do not edit the same paragraph or graph simultaneously. Git does not merge Excel/Word/PDF edits reliably: assign one editor, and retain the editable source. If Desktop reports a conflict, ask the teammate who owns the other edit before choosing a version. Never force-push main.
 
-The branch/PR rule is our team workflow. Server enforcement depends on the repository plan; do not assume protection is active. Private-repository protection may require a paid plan. The setup report records what was actually enabled.
+The branch/PR rule is our team workflow. GitHub rejected protection on this private repository with the current plan (HTTP 403, Pro required). **Main is not server-protected.** Keep it stable by agreement: work on branches, request another teammate to review, and let Hugues merge initially. No paid upgrade or public access was enabled.
 
 `PROJECT_SCOPE_DECISION.md` remains a discussion document. Setting up GitHub approves no research question, graph selection or recommendation. AI-assisted edits receive the same checks and human review as other edits.

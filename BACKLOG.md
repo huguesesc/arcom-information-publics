@@ -25,3 +25,5 @@ Planning proposals, not an approved research/design scope. One focused branch/PR
 | D6 | Refresh ownership and hosting | Who approves new data/wave definitions, who maintains hosting, what access is needed; no blind new-wave replacement |
 
 Suggested order: T1–T3 preparation; team decisions D1–D4; focused visual changes; export; remote refresh/deployment. The refresh requirement remains important but is separate from the manual reproducibility downloader supplied now.
+
+Live issue board: https://github.com/huguesesc/arcom-information-publics/issues
