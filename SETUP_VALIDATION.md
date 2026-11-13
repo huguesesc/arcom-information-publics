@@ -37,3 +37,5 @@ Private repository: https://github.com/huguesesc/arcom-information-publics
 Main is the stable integration branch; contributors use separate branches and reviewed pull requests. No collaborators have been invited. Branch protection was attempted after the initial push. GitHub returned HTTP 403: "Upgrade to GitHub Pro or make this repository public to enable this feature." The repository remains private; no plan change was made. **Main is not server-protected: branch/PR review is a team convention.** Hugues initially merges reviewed changes; do not push directly to main.
 
 The refinement backlog is in `BACKLOG.md` and [GitHub issues](https://github.com/huguesesc/arcom-information-publics/issues). No analytical-scope recommendation or dashboard refinement was adopted/implemented by this setup.
+
+Final remote check: authenticated HTTPS clone succeeded into a new local folder. Dashboard Python files match the tested version; no raw data, cache or respondent-level derived CSV was included in that clone. GitHub API confirmed private visibility and default branch `main`. Ten backlog issues were created; no collaborator invitations were sent.
