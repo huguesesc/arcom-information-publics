@@ -1,0 +1,9 @@
+﻿metric,definition,denominator,interpretation
+weekly_exposure,"FAKE1 in 1,2,3",All respondents with a valid FAKE1 response,Reported exposure in media or on the Internet anywhere
+false_acceptance,"Mean across the seven false posts of CRED_i in 1,2, then respondent-weighted mean",Seven selected false post judgments per respondent,Test response; not platform prevalence or proportion of people fooled
+true_acceptance,"Mean across the three true posts of CRED_i in 1,2, then respondent-weighted mean",Three selected true post judgments per respondent,Counterpart to false acceptance to distinguish blanket distrust
+confident_false_acceptance,"CRED_i in 1,2 AND DEG_i in 1,2, averaged over seven false posts",Seven selected false post judgments per respondent,"Acceptance with stated certainty, not a validated susceptibility scale"
+always_checks,FAKE3B equals 1,All respondents with valid FAKE3B,"Declared habitual verification, not observed fact-checking"
+tries_to_verify,FAKE2 equals 4,Valid FAKE2 responses; excludes routed non-exposed respondents,"Most frequent stated reaction, not any occasional verification"
+shared_false,"FAKE3 in 1,2","All valid FAKE3 responses, with Other retained",Says they have knowingly or unknowingly shared false information
+self_rated_capable,"EVAL2 in 1,2",All valid EVAL2 responses,Self-rated ability; not measured accuracy

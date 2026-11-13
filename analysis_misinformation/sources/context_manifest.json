@@ -1,0 +1,73 @@
+[
+  {
+    "name": "arcom_misinformation_page",
+    "url": "https://www.arcom.fr/se-documenter/etudes-et-donnees/etudes-bilans-et-rapports-de-larcom/les-francais-et-les-fausses-informations",
+    "path": "sources\\arcom_misinformation_page.html",
+    "retrieved_utc": "2026-10-25T15:41:38.214024+00:00",
+    "sha256": "b78d1648d15090aaa20cd145e9a966c13aad506165d1b6eacb5eb28016bafe3a",
+    "links": [
+      {
+        "label": "Télécharger",
+        "url": "https://www.arcom.fr/sites/default/files/2026-03/Arcom_Synthese_Etude_Fausses_Informations_1.pdf"
+      },
+      {
+        "label": "Télécharger",
+        "url": "https://www.arcom.fr/sites/default/files/2026-03/Arcom_Etude_Fausses_Informations_0.pdf"
+      }
+    ]
+  },
+  {
+    "name": "insee_false_information_2023",
+    "url": "https://www.insee.fr/fr/statistiques/8616815?sommaire=8616883",
+    "path": "sources\\insee_false_information_2023.html",
+    "retrieved_utc": "2026-10-25T15:41:44.631927+00:00",
+    "sha256": "9e9bb6f754c586a6a21d7af3db59090739de66dcf8ef7a8bdd6d9a8b61a43b24",
+    "links": [
+      {
+        "label": "Version imprimable (pdf, 5 Mo)",
+        "url": "https://www.insee.fr/fr/statistiques/fichier/8616883/NUM25.pdf"
+      },
+      {
+        "label": "Version imprimable (pdf, 319 Ko)",
+        "url": "https://www.insee.fr/fr/statistiques/fichier/8616815/NUM25-F8.pdf"
+      },
+      {
+        "label": "Données (xlsx, 25 Ko)",
+        "url": "https://www.insee.fr/fr/statistiques/fichier/8616815/NUM25-F8.xlsx"
+      },
+      {
+        "label": "Livret des infographies résumant l'ouvrage",
+        "url": "https://www.insee.fr/fr/statistiques/fichier/8616883/Insee_infographie_Livret_numerique.pdf"
+      }
+    ]
+  },
+  {
+    "name": "arcom_platforms_2026",
+    "url": "https://www.arcom.fr/se-documenter/etudes-et-donnees/etudes-bilans-et-rapports-de-larcom/lutte-contre-la-manipulation-de-linformation-sur-les-plateformes-en-ligne-bilan-2026",
+    "path": "sources\\arcom_platforms_2026.html",
+    "retrieved_utc": "2026-10-25T15:42:07.486476+00:00",
+    "sha256": "84e3f002ed2a8a51ea491c939ad96af32cd1ecc3bed08169a1288814660adac6",
+    "links": [
+      {
+        "label": "Télécharger",
+        "url": "https://www.arcom.fr/sites/default/files/2026-03/Arcom_Bilan_Lutee_Manipulation_Information.pdf"
+      }
+    ]
+  },
+  {
+    "name": "viginum_reports",
+    "url": "https://api.github.com/repos/VIGINUM-FR/Rapports-Techniques/git/trees/main?recursive=1",
+    "path": "sources\\viginum_reports.json",
+    "retrieved_utc": "2026-10-25T15:41:11.141968+00:00",
+    "sha256": "b3d176bd8f4445f69a6bb15c3522ed3b60f242095a00a386713853e986cf9a7f",
+    "links": []
+  },
+  {
+    "name": "science_feedback_datasets",
+    "url": "https://science.feedback.org/tag/datasets/",
+    "path": "sources\\science_feedback_datasets.html",
+    "retrieved_utc": "2026-10-25T15:42:14.671262+00:00",
+    "sha256": "81d22e6cd575fc988a182bd6ee9a708d3519d3c6e2958548f3890a8b4b6d960d",
+    "links": []
+  }
+]

@@ -1,0 +1,200 @@
+
+### arcom_2026_dictionary.xlsx
+RECORD2025 | record: Record number
+CIBLE1 | Cible: Cible
+RS1_R | RS1 Genre - Base: Tous
+PAGE_R | Source
+RS2C_RECODE_AGE | Age
+RS3_R | RS3 Situation professionnelle
+RS4_R | RS4 Profession
+CSPIND_R1 | CSPIND / RECODE_CSPIND Recode CSP
+RS5_R | RS5 Niveau d'étude
+UDA9_R1 | UDA9 Région en 9
+UDA5_R1 | UDA5 Régions en 5
+DPT_DOM_R1 | DPT_DOM Territoire d'Outre-mer
+CC_R | CC /  Taille agglo
+RS7_R | RS7 Nombre de personne dans le foyer
+RS14_R | RS14 Revenu mensuel net
+ILLECTRO_R | ILLECTRO Dernière utilisation d'internet
+RS15_R | RS15 Fréquence d'utilisation d'internet
+INT1_R | INT1 Intérêt global pour l'information
+INT2_R | INT2 Intérêt détaillé pour l'information
+VERSION_QUESTIO_R | VERSION_QUESTIO / TYPE_QUESTIONNAIRE Interessé·e  par l'information générale (politique, économie, société ou environement)
+INT3_R | INT3 Sentiment d'être bien informé
+MOTIV_R1_R | MOTIV Motivation pour s'informer - Tableau récap Top1
+NEWS1SOURCES_6_LR6_R1 | NEWS1SOURCES_Lr6 Source / provenance des informations consultées sur un moteur de recherche - Base : En utilisant un moteur de recherche au moins une fois par mois
+NEWS1SOURCES_7_LR7_R1 | NEWS1SOURCES_Lr7 Source / provenance des informations consultées sur un portail d'actualité - Base :  En utilisant un portail d'actualité au moins une fois par mois
+NEWS1SOURCES_8_LR8_R1 | NEWS1SOURCES_Lr8 Source / provenance des informations consultées sur les réseaux sociaux - Base : En consultant des réseaux sociaux au moins une fois par mois
+NEWS1SOURCES_9_LR9_R1 | NEWS1SOURCES_Lr9 Source / provenance des informations consultées sur des plateformes de vidéo en ligne - Base : En consultant des plateformes de vidéo en ligne au moins une fois par mois
+NEWS1BIS_R1 | NEWS1BIS Mode d'information préféré pour s'informer - Base : S'informe régulièrement
+FORMAT3_NEW_R | FORMAT3_NEW Format privilégié pour s'informer - Base: Tous
+PAY_R1 | PAY Paye pour s'informer - Base: Tous - Tableau Récap Oui
+PAY2_R | PAY2 Opinion sur les informations gratuites ou payantes - Base: Tous
+AGREG_R | AGREG Agrégateurs d'actualité consultés - Base: Equipé d'un(e) smartphone, tablette ou ordinateur
+NOTIF_R | NOTIF Activation des notifications - Base: Equipé d'un(e) smartphone, tablette ou ordinateur
+RSINFO_1_LR_R6 | RSINFO_1_Lr Utilisation des réseaux sociaux et plateformes en général - Base: Tous (avec CATI)
+ENGAR_R | ENGA Fréquence des interactions sur les réseaux sociaux (commentaire, like, partage).  - Base: Accède à l'information en ligne
+YT1_R | YT1 Fréquence d'utilisation de YouTube pour s'informer par équipement - Base: S'informe sur YouTube
+YT1BIS_R | YT1BIS Connexion à  YouTube via un compte - Base: S'informe sur YouTube
+YT2_R1 | YT2 Types de contenus consultés sur YouTube pour s'informer - Base: S'informe sur YouTube Récap 1er
+YT3_R | YT3 Provenance des contenus consultés sur YouTube pour s'informer - Base: S'informe sur YouTube
+YT4_R | YT4 Durée de vidéos privilégiée pour s'informer sur YouTube - Base: S'informe sur YouTube
+YT5_R | YT5 Abonnement à des comptes de médias traditionnels sur YouTube - Base: S'informe sur YouTube
+IA3_R1 | IA3 Raisons d'utilisation des IA pour s'informer - Base: S'informe via des IA - Récap Top 1
+IA4_R1 | IA4 Façon de s'informer sur des IA conversationnelles - Base: S'informe via des IA - Récap Top 1
+IA5_R | IA5 Vérification et partage des informations provenant des IA - Base: S'informe via des IA
+SOURCES_NB_MOYEN_R | Nombre moyen de sources totales 
+SOURCES_NB_MOYEN_R1 | Répartition du nombre moyens de sources
+SOURCE1BIS_R_TV_R1 | SOURCES1BIS Fréquence de consommation du média par support - Base: Consomme le média
+SOURCE1BIS_R_RADIO_PAPIER_TV_R1 | SOURCES1BIS Fréquence de consommation du média par support - Base: Consomme le média - Radio / Papier / TV
+TV2AR_R | TV2Ar / TV2_1_ Journaux TV regardés régulièrement - Base:  Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+TV2BR_R1 | TV2Br / TV2_2_ Emissions quotidiennes regardées régulièrement - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+TV2CR_R1 | TV2Cr / TV2_3_ Magazines d’informations hebdomadaires ou mensuels regardés régulièrement - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+DYN1_R | DYN1 Dynamique d'information - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+DYN2_R1 | DYN2 Raisons de moins s'informer - Base: S'informe moins ET Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+DYN3_R1 | DYN3 Raisons de plus s'informer  - Base: S'informe plus ET Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+EVITE1_R | EVITE1 Evitement volontaire de contact avec l'information - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+CONF1_R | CONF1 Je pense que l'on peut faire confiance à la plupart des informations la plupart du temps - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+EVITE2_R1 | EVITE2 Actions mises en place pour éviter le contatct avec l'information - Base: A évité d'être en contact avec l'info ET Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+INF4_R | INF4 Fiabilité perçue des sources d'information - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+INFOFIABLE_R | INFOFIABLE Niveau de facilité d'accès à une information fiable - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+INFOFIABLEDEF_R1 | INFOFIABLEDEF Définition d'une information fiable - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+ATTENTESJ_R | ATTENTESJ Attentes relatives aux journalistes  - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+ATTENTESCREATEURSR_R | ATTENTESCREATEURS Attentes relatives aux créateurs de contenus - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+DOUTE_R1 | DOUTE Doute de la fiabilité des informations diffusées par les médias - Base: Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement
+MEN1A_R | MEN1 Indépendance ou dépendance des médias - Base: Tous
+MEN1B_R | MEN1 Indépendance ou dépendance des médias - Base: Tous
+MEN1C_R | MEN1 Indépendance ou dépendance des médias - Base: Tous
+MEN2_R | MEN2 Fréquence de cessation de suivi d’un média jugé trop influencé par ses actionnaires - Base: Tous
+QUIZZMENR_R | QUIZZMEN Propriétaires des médias français - Base:  Tous
+DEFIANCEJ_R1_R | DEFIANCEJ Raisons de douter de la fiabilité des informations diffusées par les médias - Base: Doute parfois de la fiabilité des informations diffusées par les médias ET Interessé·e  par l'information sur la politique, l'économie, la société ou l'environement - Récap Top 1
+CRAINTESALGOIA_R1 | CRAINTESALGOIA Peurs vis-à-vis des réseaux sociaux - Base: Utilisateur·rice des réseaux sociaux
+SELECT_R | SELECT Préférence algorithme vs rédaction - Base: Utilisateur·rice des réseaux sociaux
+REG1_R1 | REG1 Régulation vs libre circulation de l'info - Base: Tous
+OPTI_R | OPTI Niveau d'optimisme concernant l'avenir - Base: Tous
+ATTA_R | ATTA Niveau d'attachement à…  - Base: Tous
+DEM_R | DEM Pensez-vous qu’en France aujourd’hui… - Base: Tous
+INFLUENCE_R | INFLUENCE Fréquence de sollicitation de l'avis personnel sur l'actualité - Base: Tous
+NOU1_R1 | NOU1 Orientation politique - Base: Tous
+QUIZZ1_R1 | QUIZZ1 Avec quel pays l’Inde est-elle récemment entrée en conflit ? - Base: Tous
+QUIZZ2_R1 | QUIZZ2 Le premier ministre anglais s’appelle… - Base: Tous
+QUIZZ3_R1 | QUIZZ3 Quel est le sujet principal du procès de Marine Le Pen qui a récemment eu lieu ? - Base: Tous
+QUIZZ4_R1 | QUIZZ4 Quel est le déficit public prévu pour la France cette année, selon les dernières estimations ? - Base: Tous
+QOF_R | QOF. Nous souhaiterions maintenant que vous nous disiez avec vos propres mots : quelles sont les principales menaces pour la fiabilité de l’information, selon vous ?
+POIDS | Redressement
+
+### arcom_misinformation_2026_individual_dictionary.xlsx
+RECORD | record: Record number
+UUID | uuid: Participant identifier
+TEST_VIDEOPLAY_COUNT | test_videoplay_count: Play Count - Veuillez regarder la vidéo
+TEST_VIDEOTIME_ELAPSED | test_videotime_elapsed: Elapsed Time - Veuillez regarder la vidéo
+RS1 | RS1. Genre
+RS2C | RS2c. Age
+RS2D | RS2d. Age
+RS3 | RS3. Situation professionnelle
+RS4 | RS4. Profession
+RECOCCUPATION | RecOccupation: Recode Occupation
+CSPIND | CSPIND. Recode CSP
+RECODE_CSP_QUOTAS | RECODE_CSP_QUOTAS. Recode CSP
+RECODE_PROF_QUOTAS | RECODE_PROF_QUOTAS: Recode RECODE_PROF_QUOTAS
+RS5 | RS5. Niveau d'étude
+AGGLO | AGGLO: AGGLO
+REG2010 | REG2010: Région 22
+RUDA9 | RUDA9: UDA9
+RUDA5 | RUDA5: UDA5
+CC | CC. Taille agglo
+UDA9 | UDA9. Région en 9
+UDA5 | UDA5. Régions en 5
+CIBLE | Cible
+RS7 | RS7. Nombre de personne dans le foyer
+RECRS7 | RECRS7. Nombre de personne dans le foyer
+DDATE | dummy for date
+FORMAT | Format
+SOURCE | Source
+TITRE | Type de titre
+FACTCHECKING | Présence d'un élément de factechecking
+COMMENTAIRES | Nombre de réactions au post
+HIDFINAL_SOURCE | dummy to avail to punch the source
+HIDFINALXURL_SOURCE | dummy to avail to punch the source
+HIDFINALXHANDLE_SOURCE | dummy to avail to punch the source
+HIDFINALXPIPE_SOURCE | Source détaillée
+TITREXPIPE | CampainBoost
+TITREXPIPEURL | titrexpipeurl
+FACTCHECKINGXPIPE | factcheckingxpipe
+FACTCHECKINGXPIPEURL | factcheckingxpipeurl
+COMMENTAIRESX1 | commentairesx1
+COMMENTAIRESX2 | commentairesx2
+COMMENTAIRESX3 | commentairesx3
+EMO | EMO. Emotions ressenties
+CRED | CRED. Crédibilité de l'information
+DEG | DEG. Degrés de certitude
+EXPO | EXPO. A déjà été exposé à l'information
+WHY | WHY. Raisons perçue de l'existence de la fausse information
+HID_TEMPR1 | hid_tempr1: hidfinalxurl_source - dummy to store loop variables for programming purpose
+HID_TEMPR2 | hid_tempr2: hidfinalxpipe_source - dummy to store loop variables for programming purpose
+HID_TEMPR3 | hid_tempr3: titrexpipeurl - dummy to store loop variables for programming purpose
+HID_TEMPR4 | hid_tempr4: factcheckingxpipeurl - dummy to store loop variables for programming purpose
+HID_TEMPR5 | hid_tempr5: commentairesx1 - dummy to store loop variables for programming purpose
+HID_TEMPR6 | hid_tempr6: commentairesx2 - dummy to store loop variables for programming purpose
+HID_TEMPR7 | hid_tempr7: commentairesx3 - dummy to store loop variables for programming purpose
+CRITEVAL | CRITEVAL. Critère d'évaluation des informations
+CRITEVALR98OE | CRITEVALr98oe: Globalement pour évaluer les différentes informations que nous venons de vous présenter, sur quels éléments vous êtes-vous appuyé pour déterminer si l’information était exacte ou non ? - Autre (préciser)
+BOUCLEINT | BOUCLEINT. Niveau d'intérêt pour les informations présentées
+INT2 | INT2. Intérêt détaillé pour l'information
+INT3 | INT3. Sentiment d'être bien informé
+NEWS1 | NEWS1. Fréquence d'utilisation des différents modes d'information
+NEWS1BIS | NEWS1BIS. Mode d'information préféré pour s'informer
+CONF1 | CONF1. Je pense que l'on peut faire confiance à la plupart des informations la plupart du temps
+FAKE1 | FAKE1. Fréquence d'exposition aux fausses information
+FAKE2 | FAKE2. Réaction face aux fausses information
+FAKE2R98OE | FAKE2r98oe: Lorsque vous tombez sur une information que vous jugez fausse ou trompeuse, quelle est votre réaction la plus fréquente ? - Autre
+FAKE3 | FAKE3. Partage de fausses informations
+FAKE3R98OE | FAKE3r98oe: Vous est-il déjà arrivé de partager (à un proche ou sur les réseaux sociaux) une information qui s’est révélée fausse par la suite ? - Autre (préciser)
+FAKE3B | FAKE3b. Vérification des informations partagées
+IMP1 | IMP1. Impact perçu des fausses informations
+IMP2 | IMP2. Importance de la lutte contre les fausses informations
+IMP3 | IMP3. Risque perçu des fausses informations sur la démocratie
+FACT1 | FACT1. Notoriété et utilisation des outils de factcheckings
+FACT2 | FACT2. Efficacité des outils de factchecking
+FAKE5 | FAKE5. Actions les plus efficaces dans la lutte contre les fakenews
+FAKE5R98OE | FAKE5r98oe: Selon vous quelle(s) action(s) sont les plus efficaces pour lutter contre les fausses informations ? - Autre (préciser)
+EVAL1 | EVAL1. Evaluation de la capacité des français à détecter les fausses informations
+EVAL2 | EVAL2. Evaluation personnelle de sa capacité à détecter les fausses informations
+NOU1 | NOU1. Orientation politique
+DEM | DEM. Pensez-vous qu’en France aujourd’hui…
+CONFINST | CONFINST. Niveau de confiance dans…
+VA1 | VA1. Opinion sur des sujets clivants
+COMPLOTA | COMPLOTA. A déjà entendu cette théorie
+COMPLOTB | COMPLOTB. Adhère à cette théorie
+P1 | P1. Qu’avez-vous pensé de ce questionnaire ? Avez-vous des suggestions qui nous permettraient de l’améliorer ?
+VLIST | vlist: Participant source
+QTIME | qtime: Total Interview Time
+VOS | vos: Operating System
+VBROWSER | vbrowser: Browser
+VMOBILEDEVICE | vmobiledevice: Mobile device category
+VMOBILEOS | vmobileos: Mobile OS
+START_DATE | start_date: Survey start time
+USERAGENT | userAgent: Captured variable
+FP_ETAG | fp_etag: Captured variable
+FP_HTML5 | fp_html5: Captured variable
+DCUA | dcua: Captured variable
+URL | url: Captured variable
+SESSION | session: Captured variable
+NIV_INFO_ID | Format
+SYS_IDX_ARCOM_FAKE_NEWS | Identité
+VA1_SENSFINAL | VA1. Opinion sur des sujets clivants
+SCORE_PROGRESSISTE | Score progressiste
+SCORE_PROGRESSISTE_QUINTILES | Score progressiste - quintiles
+SCORE_CONSERVATEUR | Score conservateur
+SCORE_CONSERVATEUR_QUINTILES | Score conservateur - quintiles
+COMPLOTB_SENSFINAL | COMPLOTB. Adhère à cette théorie
+PERC_POND | CRED. Crédibilité de l'information
+SCORE_CONFINST | SCORE_CONFINST. Score confiance dans les institutions
+SCORE_DEM | SCORE_DEM. Score d’image envers la démocratie
+NB_EVAL_CORRECTE_TOTAL | Nb d’évaluation correcte (total)
+NB_EVAL_CORRECTE_INFOS_FAUSSES | Nb d’évaluation correcte (fausses informations)
+AGE_CIBLE | RS2b: Age recodé
+CRITEVAL_BASETOTALE | CRITEVAL. Critère d'évaluation des informations (Base totale)
+NB_EVAL_CORRECTE_TOTAL_V2 | Nb d’évaluation correcte V2 (total)
+NB_EVAL_CORRECTE_INFOS_FAUSSES_V2 | Nb d’évaluation correcte V2 (fausses informations)
+NB_EVAL_FAUSSE_INFOS_FAUSSES_V3 | Nb d’évaluation fausse V3 (fausses informations)

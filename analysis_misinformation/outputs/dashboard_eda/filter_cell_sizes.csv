@@ -1,0 +1,59 @@
+﻿source,age,education,n,weight_sum,small_base
+TV,15-24,Below baccalaureate,21,30.387083478386455,True
+TV,15-24,Baccalaureate,5,8.045345108038942,True
+TV,15-24,Higher education (BTS+),12,14.386326581278249,True
+TV,25-34,Below baccalaureate,7,7.992356064787039,True
+TV,25-34,Baccalaureate,11,12.92600674695545,True
+TV,25-34,Higher education (BTS+),33,37.89348675398849,True
+TV,35-44,Below baccalaureate,12,11.16497688785892,True
+TV,35-44,Baccalaureate,20,19.042425951695474,True
+TV,35-44,Higher education (BTS+),44,40.810193824084806,True
+TV,45-59,Below baccalaureate,69,62.30416882057867,False
+TV,45-59,Baccalaureate,65,59.83741499989157,False
+TV,45-59,Higher education (BTS+),131,114.17748027187541,False
+TV,60+,Below baccalaureate,142,137.87531503552668,False
+TV,60+,Baccalaureate,105,104.10387934387555,False
+TV,60+,Higher education (BTS+),124,121.07313821199884,False
+Social networks,15-24,Below baccalaureate,19,29.30791270573125,True
+Social networks,15-24,Baccalaureate,13,15.033399622182827,True
+Social networks,15-24,Higher education (BTS+),46,54.42977342145964,True
+Social networks,25-34,Below baccalaureate,10,11.803722776274604,True
+Social networks,25-34,Baccalaureate,12,14.265905203419074,True
+Social networks,25-34,Higher education (BTS+),48,56.36493367540389,True
+Social networks,35-44,Below baccalaureate,8,7.30749735933148,True
+Social networks,35-44,Baccalaureate,8,7.517478535874382,True
+Social networks,35-44,Higher education (BTS+),13,12.29694151807506,True
+Social networks,45-59,Below baccalaureate,10,8.936561419827193,True
+Social networks,45-59,Baccalaureate,11,9.817450530354517,True
+Social networks,45-59,Higher education (BTS+),22,19.81003770939664,True
+Social networks,60+,Below baccalaureate,8,7.579404080104755,True
+Social networks,60+,Baccalaureate,6,5.198555073053485,True
+Social networks,60+,Higher education (BTS+),4,3.0320436854883543,True
+Other sources,15-24,Below baccalaureate,26,36.71533883339412,True
+Other sources,15-24,Baccalaureate,29,36.00219523779701,True
+Other sources,15-24,Higher education (BTS+),45,53.1321191190471,True
+Other sources,25-34,Below baccalaureate,13,15.128684088805723,True
+Other sources,25-34,Baccalaureate,31,36.58320750252531,True
+Other sources,25-34,Higher education (BTS+),68,80.40959446452197,False
+Other sources,35-44,Below baccalaureate,22,21.11989989673303,True
+Other sources,35-44,Baccalaureate,33,31.395240932425278,True
+Other sources,35-44,Higher education (BTS+),79,73.99148663629475,False
+Other sources,45-59,Below baccalaureate,76,67.3131263245909,False
+Other sources,45-59,Baccalaureate,63,56.40761925737993,False
+Other sources,45-59,Higher education (BTS+),177,156.9813464998827,False
+Other sources,60+,Below baccalaureate,77,75.96169980612818,False
+Other sources,60+,Baccalaureate,55,52.88065420306421,False
+Other sources,60+,Higher education (BTS+),127,120.62791100940359,False
+Not recorded,15-24,Below baccalaureate,2,2.8115489524801394,True
+Not recorded,15-24,Higher education (BTS+),3,3.322276838677462,True
+Not recorded,25-34,Below baccalaureate,3,3.360677705594477,True
+Not recorded,25-34,Baccalaureate,1,1.2488994627047998,True
+Not recorded,25-34,Higher education (BTS+),6,7.163144293649695,True
+Not recorded,35-44,Below baccalaureate,2,2.0633626103457416,True
+Not recorded,35-44,Higher education (BTS+),2,1.88211936858329,True
+Not recorded,45-59,Below baccalaureate,5,4.572930348474773,True
+Not recorded,45-59,Baccalaureate,2,1.8172410092472395,True
+Not recorded,45-59,Higher education (BTS+),10,8.70931059813144,True
+Not recorded,60+,Below baccalaureate,3,2.78769324359287,True
+Not recorded,60+,Baccalaureate,1,0.9306522989478648,True
+Not recorded,60+,Higher education (BTS+),1,0.9588040607914089,True

@@ -1,0 +1,35 @@
+{
+  "rows": 529,
+  "distinct_case_ids": 529,
+  "first_date": "2025-01-01T08:46:00+01:00",
+  "last_date": "2025-08-31T20:44:00+02:00",
+  "months": {
+    "2025-01": 55,
+    "2025-02": 25,
+    "2025-03": 37,
+    "2025-04": 42,
+    "2025-05": 61,
+    "2025-06": 133,
+    "2025-07": 139,
+    "2025-08": 37
+  },
+  "by_channel": {
+    "CNews": 150,
+    "Sud Radio": 90,
+    "Europe 1": 60,
+    "LCI": 52,
+    "RMC": 52,
+    "France Info TV": 46,
+    "BFM TV": 33,
+    "FranceinfoRadio": 15,
+    "France 24": 8,
+    "Arte": 6,
+    "France Inter": 6,
+    "RTL": 5,
+    "France 2": 3,
+    "France 3-idf": 1,
+    "TF1": 1,
+    "France Culture": 1
+  },
+  "warning": "Coverage stops at August 2025. Counts have no matched airtime or audience denominator and must not be interpreted as a channel reliability ranking."
+}

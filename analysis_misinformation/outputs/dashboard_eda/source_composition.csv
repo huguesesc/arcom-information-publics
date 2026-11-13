@@ -1,0 +1,17 @@
+﻿dimension,group,category,n_unweighted,denominator_n,weighted_pct
+preferred_group,TV,60+,371,801,46.42496600882887
+preferred_group,TV,45-59,265,801,30.21907183302105
+preferred_group,TV,35-44,76,801,9.081306509187975
+preferred_group,TV,25-34,51,801,7.520508400309025
+preferred_group,TV,15-24,38,801,6.754147248653084
+preferred_group_education,TV,Below baccalaureate,251,801,31.933202300811033
+preferred_group_education,TV,Baccalaureate,206,801,26.080557654947484
+preferred_group_education,TV,Higher education (BTS+),344,801,41.986240044241484
+preferred_group,Social networks,25-34,70,238,31.379540977833184
+preferred_group,Social networks,35-44,29,238,10.324229325417024
+preferred_group,Social networks,60+,18,238,6.018235822138219
+preferred_group,Social networks,45-59,43,238,14.679791488757209
+preferred_group,Social networks,15-24,78,238,37.598202385854364
+preferred_group_education,Social networks,Below baccalaureate,55,238,24.718195116083137
+preferred_group_education,Social networks,Higher education (BTS+),133,238,55.55113497237998
+preferred_group_education,Social networks,Baccalaureate,50,238,19.73066991153689

@@ -1,0 +1,52 @@
+[
+  {
+    "resource_id": "3fd85890-6af6-4d56-8f5a-60da23c9fe48",
+    "title": "2026 - Les Français et l'information - 2ème édition - ARCOM - Datamap.xlsx",
+    "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-barometre/20260604-074939/2026-les-francais-et-linformation-2eme-edition-arcom-datamap.xlsx",
+    "resource_last_modified": "2026-06-04T07:49:39.877000+00:00",
+    "retrieved_utc": "2026-10-25T15:32:33.721691+00:00",
+    "path": "documentation\\arcom_2026_dictionary.xlsx",
+    "bytes": 126490,
+    "sha256": "34e184383e5be2d8f7c5ebb42023de47192c7e832e2a02014e13e654b42062f7"
+  },
+  {
+    "resource_id": "27b0aac6-d4d8-4785-ac8c-fd0a550973db",
+    "title": "2026 - Les Français et information - 2ème édition - ARCOM - Guide d'utilisation des données.pdf",
+    "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-barometre/20260130-154542/2026-les-francais-et-information-2eme-edition-arcom-guide-dutilisation-des-donnees.pdf",
+    "resource_last_modified": "2026-01-30T15:45:42.462000+00:00",
+    "retrieved_utc": "2026-10-25T15:33:34.831346+00:00",
+    "path": "documentation\\arcom_2026_guide.pdf",
+    "bytes": 160119,
+    "sha256": "035de9d81e276f0d842ee8ea8ab58d568ba3527aa08cfbae22406c5dba2b45db"
+  },
+  {
+    "resource_id": "23bc394b-e2b7-4fbc-8e14-d517fabaccf5",
+    "title": "2024 - Les Français et l'information - Questionnaire ",
+    "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-2024/20250513-101337/les-francais-et-l-information-questionnaire-vdef.pdf",
+    "resource_last_modified": "2026-01-30T15:42:23.584000+00:00",
+    "retrieved_utc": "2026-10-25T15:34:08.873692+00:00",
+    "path": "documentation\\arcom_2024_questionnaire.pdf",
+    "bytes": 1238654,
+    "sha256": "d5fb1e40a505bfea5bd9b02cfbb8838c6b0b4ca8cb74e4e2e2e3a99b462e8402"
+  },
+  {
+    "resource_id": "4d847a93-4cce-45a6-aa13-7aab336b967c",
+    "title": "2024 - Les Français et l'information - ARCOM - Datamap",
+    "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240426-162303/les-francais-et-l-information-arcom-2024-datamap.xlsx",
+    "resource_last_modified": "2026-01-30T15:41:57.445000+00:00",
+    "retrieved_utc": "2026-10-25T15:32:52.880627+00:00",
+    "path": "documentation\\arcom_2024_dictionary.xlsx",
+    "bytes": 89956,
+    "sha256": "db2dd38349be4216d5c05152d099db7f5ed3cca92a885184a93a6fc74dde43b9"
+  },
+  {
+    "resource_id": "00301c52-2cb1-4284-af96-e243f5fe4be5",
+    "title": "2024 - Les Français et l'information - Guide d'utilisation ",
+    "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240426-161624/les-francais-et-l-information-guide-d-utilisation-des-donnees.pdf",
+    "resource_last_modified": "2026-01-30T15:42:30.926000+00:00",
+    "retrieved_utc": "2026-10-25T15:32:53.302923+00:00",
+    "path": "documentation\\arcom_2024_guide.pdf",
+    "bytes": 90794,
+    "sha256": "36f4aa8e1c73693ec3df4e8a00f631a99e229929017b10a8ad2d3249adbeb4e6"
+  }
+]

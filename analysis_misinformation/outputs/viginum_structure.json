@@ -1,0 +1,18 @@
+{
+  "viginum_portal_kombat_domains.csv": {
+    "rows": 371,
+    "columns": [
+      "domain",
+      "create date",
+      "first seen",
+      "type"
+    ]
+  },
+  "viginum_rrn_domains.csv": {
+    "rows": 637,
+    "columns": [
+      "domain name",
+      "created on"
+    ]
+  }
+}

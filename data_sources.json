@@ -1,0 +1,29 @@
+{
+  "description": "Pinned official inputs for the existing dashboard, not automatic new-wave refresh.",
+  "required_files": [
+    {
+      "path": "les-francais-et-l-information-arcom-2024-base-anonymisee.xlsx",
+      "resource_id": "65386c3a-b8e2-46a4-9d50-534734ad3908",
+      "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240430-162835/les-francais-et-l-information-arcom-2024-base-anonymisee.xlsx",
+      "sha256": "de231d8973d233c8744d3e6c24e0441026c51ca2d36cca1c30df66ffe1f65e22"
+    },
+    {
+      "path": "2026-les-francais-et-linformation-2eme-edition-arcom-base-anonymisee-complete.csv",
+      "resource_id": "8e499093-0d03-45ad-a5a9-1edb2d0a243f",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-barometre/20260604-074907/2026-les-francais-et-linformation-2eme-edition-arcom-base-anonymisee-complete.csv",
+      "sha256": "849eb1840dba4d1b0dfbcc7ac658aca6540510b835865db209ca9ab605450353"
+    },
+    {
+      "path": "analysis_misinformation/sources/arcom_misinformation_2026_individual_data.xlsx",
+      "resource_id": "92f58fa9-d953-4129-ab0f-5c1d1f85300d",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133138/2026-les-francais-et-les-fausses-informations-arcom-base-anonymisee-niveau-individus.xlsx",
+      "sha256": "a622c5a58ba4e6559a1bfdcbc45fbcbe444f356108727899cd26f2407d46dd99"
+    },
+    {
+      "path": "analysis_misinformation/documentation/arcom_misinformation_2026_individual_dictionary.xlsx",
+      "resource_id": "445eb35e-9d83-480e-b837-87bdf85f5a15",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133131/2026-les-francais-et-les-fausses-informations-arcom-datamap-niveau-individus.xlsx",
+      "sha256": "7a85ea8c9ddd848b2cb144319f69e8836295c3d44cb36c3011bf9746cd8cdaac"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+\documentclass{article}
+\usepackage[paperwidth=42cm,paperheight=29.7cm,margin=1.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\pagestyle{empty}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{ink}{HTML}{203348}
+\definecolor{sThree}{HTML}{009C9B}
+\definecolor{sFour}{HTML}{438AC4}
+\definecolor{sFive}{HTML}{AB6950}
+\definecolor{sSix}{HTML}{8263AE}
+\definecolor{gridline}{HTML}{DCE3EA}
+\newcommand{\taskbar}[4]{\draw[#4!35,line width=5pt,line cap=round] (#2,-#1-.38)--(#3,-#1-.38);}
+\newcommand{\milestone}[4]{\fill[#4] (#2,-#1-.38) circle (2.3pt);\node[anchor=south west,text width=6.65cm,font=\small,text=ink,inner sep=0pt] at (#2+.06,-#1-.23) {#3};}
+\begin{document}
+\noindent{\Huge\bfseries Project roadmap}\hfill{\large\bfseries ARCOM information note + dashboard}\par
+\vspace{3mm}
+\noindent{\large Four implementation sessions \textbullet\ Five team members \textbullet\ Dashboard-first delivery}\par
+\vspace{2mm}
+\noindent\textcolor{ink}{Planning takes place before Session 3. Bars indicate work periods; dots mark outputs to review by the end of each session.}\par
+\vspace{5mm}
+\noindent\begin{tikzpicture}[x=1cm,y=1.63cm]
+% Four session columns. One unit of y is one workstream.
+\foreach \x/\title/\sub/\col in {6/Session 3/Data foundation/sThree,14/Session 4/Interactive prototype/sFour,22/Session 5/Refresh and evaluation/sFive,30/Session 6/Final delivery/sSix}{
+  \fill[\col] (\x,0.18) rectangle (\x+7.8,1.03);
+  \node[anchor=west,text=white,font=\Large\bfseries] at (\x+.22,.74) {\title};
+  \node[anchor=west,text=white,font=\normalsize] at (\x+.22,.38) {\sub};
+  \draw[gridline] (\x,0)--(\x,-11.65);
+}
+\node[anchor=west,font=\large\bfseries,text=ink] at (0,.6) {Steps};
+\foreach \r/\label in {1/Scope,2/Searching for data,3/Data exploration,4/Data selection,5/Data wrangling,6/Data analysis,7/Identify relevant findings,8/Data visualisation,9/Dashboard and associated documentation,10/Information note drafting,11/Coherence check}{
+  \ifodd\r\fill[ink!3] (0,-\r+.45) rectangle (37.8,-\r-.53);\fi
+  \node[anchor=west,text width=5.4cm,font=\normalsize\bfseries,text=ink] at (.12,-\r-.03) {\label};
+  \draw[gridline] (0,-\r-.54)--(37.8,-\r-.54);
+}
+% Scope and evidence sourcing remain revisitable without expanding the final scope.
+\taskbar{1}{6.25}{29.6}{sThree}
+\milestone{1}{6.25}{Confirm planned questions and dashboard acceptance criteria}{sThree}
+\milestone{1}{22.25}{Confirm final scope after reviewing findings}{sFive}
+\taskbar{2}{6.25}{21.6}{sThree}
+\milestone{2}{6.25}{Obtain questionnaires, codebooks and source documentation}{sThree}
+\milestone{2}{14.25}{Fill essential data and literature gaps}{sFour}
+\taskbar{3}{6.25}{13.6}{sThree}
+\milestone{3}{6.25}{Profile variables, missing values, weights and survey coverage}{sThree}
+\taskbar{4}{6.25}{21.6}{sThree}
+\milestone{4}{6.25}{Select core indicators and assess cross-wave comparability}{sThree}
+\milestone{4}{14.25}{Confirm final variables, populations and filters}{sFour}
+\taskbar{5}{6.25}{21.6}{sFour}
+\milestone{5}{6.25}{\textbf{1.} Clean and harmonise the core data}{sThree}
+\milestone{5}{14.25}{Reproducible preparation and documented transformation rules}{sFour}
+\taskbar{6}{6.25}{29.6}{sFour}
+\milestone{6}{6.25}{\textbf{2.} Statistical exploration and first weighted indicator}{sThree}
+\milestone{6}{14.25}{\textbf{3.} Initial regressions or other models, if useful}{sFour}
+\milestone{6}{22.25}{Validate estimates and robustness of the main results}{sFive}
+\taskbar{7}{14.25}{29.6}{sFive}
+\milestone{7}{14.25}{\textbf{4.} Explore analysis results and identify key findings}{sFour}
+\milestone{7}{22.25}{\textbf{5.} Update scope based on relevant findings}{sFive}
+\taskbar{8}{6.25}{29.6}{sFour}
+\milestone{8}{6.25}{First validated chart}{sThree}
+\milestone{8}{14.25}{\textbf{6.} Visualise the findings that matter}{sFour}
+\milestone{8}{22.25}{Refine readability, labels and uncertainty information}{sFive}
+\taskbar{9}{6.25}{37.5}{sSix}
+\milestone{9}{6.25}{Working dashboard shell with the first chart}{sThree}
+\milestone{9}{14.25}{Integrate core views and interactive filters}{sFour}
+\milestone{9}{22.25}{\textbf{7.} Implement and test automatic refresh; document use}{sFive}
+\milestone{9}{30.25}{Final dashboard and associated documentation}{sSix}
+\taskbar{10}{14.25}{37.5}{sSix}
+\milestone{10}{14.25}{Outline and short interpretations alongside the charts}{sFour}
+\milestone{10}{22.25}{\textbf{8.} Draft the information note; advisory content TBD}{sFive}
+\milestone{10}{30.25}{Final information note for policymakers}{sSix}
+\taskbar{11}{14.25}{37.5}{sSix}
+\milestone{11}{14.25}{\textbf{10.} Check consistency with the literature}{sFour}
+\milestone{11}{22.25}{\textbf{11.} Identify and document analytical limits}{sFive}
+\milestone{11}{30.25}{\textbf{9.} Check coherence within and between deliverables}{sSix}
+\end{tikzpicture}\par
+\vspace{2mm}
+\noindent\small\textbf{Refresh scope:} compatible source-file updates trigger recalculation and chart updates; changes in survey structure require review.
+\par\vspace{1mm}
+\noindent\small\textbf{Management:} To do $\rightarrow$ Doing $\rightarrow$ Done; one owner and one reviewer per task. Review progress and adjust the backlog each session.
+\par\vspace{1mm}
+\noindent\small\textbf{Reading note:} items 1--11 retain the supplied numbering. They are activity milestones; completion is assessed through the stated outputs, rather than treated as numerical KPIs.
+\end{document}

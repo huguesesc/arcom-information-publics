@@ -1,0 +1,203 @@
+from pathlib import Path
+import json
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
+                  CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
+
+st.set_page_config(page_title='Information & publics · ARCOM', page_icon='◉', layout='wide')
+st.markdown('''<style>
+.block-container{padding-top:2rem;max-width:1480px}
+h1{font-size:2.1rem!important;letter-spacing:-.04em}h3{font-size:1.1rem!important}
+div[data-testid="stMetricValue"]{font-size:1.65rem}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:12px}
+</style>''', unsafe_allow_html=True)
+
+
+def bars(table, label, color='#12796C', key=None):
+    shown = table[table.percent.notna()].sort_values('percent')
+    fig = go.Figure(go.Bar(x=shown.percent, y=shown[label], orientation='h',
+        marker_color=[('#477EB2' if 'sociaux' in str(v) or 'vidéo' in str(v) else color)
+                      for v in shown[label]],
+        text=[f'{v:.1f} %' for v in shown.percent], textposition='outside',
+        customdata=shown[['n']], hovertemplate='%{y}<br>%{x:.1f} % · n = %{customdata[0]}<extra></extra>'))
+    fig.update_layout(height=max(280, 32 * len(shown) + 65), margin=dict(l=0, r=55, t=8, b=20),
+        xaxis=dict(range=[0, 110], ticksuffix=' %', tickvals=[0, 25, 50, 75, 100], title=None),
+        yaxis=dict(title=None, automargin=True), paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color='#233B35'))
+    st.plotly_chart(fig, width='stretch', key=key, config={'displayModeBar': False})
+    suppressed = table[table.percent.isna()]
+    if len(suppressed):
+        st.caption('Base insuffisante (n < 50) : ' + ', '.join(
+            f'{r[label]} (n={r.n})' for _, r in suppressed.iterrows()))
+
+
+def reset():
+    for k in ['age', 'education', 'gender']:
+        st.session_state[k] = 'Tous'
+
+
+st.title('Information & publics')
+st.caption('Pratiques d’information, formats et vérification · Projet de note pour ARCOM')
+page = st.radio('Rubrique', ['1 · Canaux et plateformes', '2 · Formats',
+    '3 · Jugements', '4 · Vérification et partage'], horizontal=True)
+if page == '3 · Jugements':
+    from judgments import show
+    show(bars)
+    st.stop()
+if page == '4 · Vérification et partage':
+    from behaviour import show
+    show(bars)
+    st.stop()
+
+try:
+    snapshot = load_snapshot()
+    refresh_error = None
+except Exception as exc:
+    refresh_error = str(exc)
+    if not CACHE.exists():
+        st.error(f'Préparation impossible : {refresh_error}')
+        st.stop()
+    snapshot = json.loads(CACHE.read_text(encoding='utf-8'))
+    st.error(f'Actualisation refusée : {refresh_error}. Dernière version valide conservée.')
+
+with st.sidebar:
+    st.header('Public observé')
+    age = st.selectbox('Âge', ['Tous'] + AGES, key='age')
+    education = st.selectbox('Niveau d’études', ['Tous'] + EDUCATION, key='education')
+    gender = st.selectbox('Genre', ['Tous', 'Homme', 'Femme', 'Non binaire'], key='gender')
+    st.button('Réinitialiser les filtres', on_click=reset, width='stretch')
+    st.divider()
+    weekly = False
+    if page == '1 · Canaux et plateformes':
+        weekly = st.radio('Fréquence d’usage', ['Quotidien', 'Au moins hebdomadaire']) == 'Au moins hebdomadaire'
+    st.caption('Les filtres s’appliquent aux deux vagues. Les classes d’âge communes sont volontairement larges.')
+    if st.button('Recalculer les données locales', width='stretch'):
+        try:
+            load_snapshot(force=True)
+            st.rerun()
+        except Exception as exc:
+            st.error(f'Actualisation refusée : {exc}')
+
+frames = {year: filter_rows(pd.DataFrame(rows), age, education, gender)
+          for year, rows in snapshot['waves'].items()}
+if page == '2 · Formats':
+    from formats import show
+    show(frames, snapshot, bars)
+    st.stop()
+current = frames['2025']
+st.subheader('Comment les Français s’informent-ils ?')
+st.caption('Dernier terrain du baromètre : 16 juin–23 juillet 2025 · Français de 15 ans et plus · Résultats pondérés')
+metrics = st.columns(3)
+metrics[0].metric('Répondants sélectionnés · 2025', f'{len(current):,}'.replace(',', ' '))
+metrics[1].metric('Répondants sélectionnés · 2023', f'{len(frames["2023"]):,}'.replace(',', ' '))
+metrics[2].metric('Vagues disponibles', '2', help='Éditions 2024 et 2026, terrains 2023 et 2025. Enquêtes indépendantes.')
+if len(current) < 50:
+    st.warning('Base 2025 insuffisante pour comparer les pourcentages (n < 50). Élargissez les filtres.')
+
+frequency = 'au moins hebdomadaire' if weekly else 'quotidien'
+latest, history = st.tabs(['Vue récente · terrain 2025', 'Évolution · 2023 → 2025'])
+exports = []
+with latest:
+    left, right = st.columns(2, gap='large')
+    with left, st.container(border=True):
+        st.subheader('1. Canaux utilisés pour s’informer')
+        st.caption(f'Usage {frequency} · Plusieurs canaux possibles')
+        tab = channel_table(current, weekly)
+        bars(tab, 'channel', key='channels')
+        exports.append(tab.assign(view='Canaux', wave='2025'))
+    with right, st.container(border=True):
+        st.subheader('2. Canal préféré pour s’informer')
+        st.caption('Question posée aux personnes s’informant régulièrement · Une réponse détaillée')
+        pref = pd.DataFrame([dict(channel=c, **estimate(current, 'preferred', [i]))
+                            for i, c in enumerate(CHANNELS, 1)])
+        bars(pref, 'channel', '#6C8579', key='preference')
+        st.caption(f'Base valide : n = {int(current.preferred.notna().sum())} ; '
+                   f'non-réponses / hors base : {int(current.preferred.isna().sum())}.')
+        exports.append(pref.assign(view='Préférence', wave='2025'))
+    left, right = st.columns(2, gap='large')
+    with left, st.container(border=True):
+        st.subheader('3. Réseaux et plateformes utilisés')
+        st.caption(f'Usage {frequency} en général, tous motifs confondus — pas uniquement pour l’actualité')
+        platform = pd.DataFrame([dict(channel=c, **estimate(current, f'platform_{i}',
+            [5, 6, 7, 8] if weekly else [5, 6])) for i, c in enumerate(PLATFORMS, 1)])
+        bars(platform, 'channel', '#477EB2', key='platforms')
+        exports.append(platform.assign(view='Plateformes générales', wave='2025'))
+    with right, st.container(border=True):
+        st.subheader('4. TV et réseaux : des usages qui se croisent')
+        st.caption(f'Usage {frequency} pour s’informer · Autres canaux possibles dans chaque groupe')
+        accepted = [1, 2, 3] if weekly else [1, 2]
+        valid = current.channel_2.notna() & current.channel_7.notna()
+        both = current.loc[valid].copy()
+        tv, social = both.channel_2.isin(accepted), both.channel_7.isin(accepted)
+        both['overlap'] = pd.Series('Ni TV ni réseaux à cette fréquence', index=both.index)
+        both.loc[tv & social, 'overlap'] = 'TV et réseaux'
+        both.loc[tv & ~social, 'overlap'] = 'TV, réseaux moins souvent'
+        both.loc[~tv & social, 'overlap'] = 'Réseaux, TV moins souvent'
+        labels = ['TV et réseaux', 'TV, réseaux moins souvent', 'Réseaux, TV moins souvent',
+                  'Ni TV ni réseaux à cette fréquence']
+        overlap = pd.DataFrame([dict(channel=c, **estimate(both, 'overlap', [c])) for c in labels])
+        bars(overlap, 'channel', '#8A7562', key='overlap')
+        exports.append(overlap.assign(view='Chevauchement', wave='2025'))
+with history:
+    st.warning('Comparaison indicative : enquêtes indépendantes, saisons différentes et ajout d’un item IA en 2025. '
+               'Le rapport ARCOM signale un historique non strictement comparable. Deux observations, pas une tendance continue.')
+    st.caption('TV, radio/podcasts et presse : bases complètes dans les deux vagues. '
+               'Les canaux en ligne sont exclus : 133 personnes sans réponse en 2023, contre une base complète en 2025. '
+               'Le traitement du routage doit être vérifié avant comparaison. '
+               'Pas de comparaison du canal principal/préféré, dont la formulation change.')
+    a, b = channel_table(frames['2023'], weekly), channel_table(current, weekly)
+    compare = a.merge(b, on='channel', suffixes=('_2023', '_2025'))
+    compare = compare[compare.channel.isin(HISTORY_CHANNELS)].copy()
+    fig = go.Figure()
+    valid = compare.dropna(subset=['percent_2023', 'percent_2025'])
+    for _, r in valid.iterrows():
+        fig.add_trace(go.Scatter(x=[r.percent_2023, r.percent_2025], y=[r.channel, r.channel],
+                                mode='lines', line=dict(color='#BCCAC4', width=2), showlegend=False,
+                                hoverinfo='skip'))
+    for year, color, symbol in [('2023', '#8A7562', 'circle-open'), ('2025', '#12796C', 'diamond')]:
+        fig.add_trace(go.Scatter(x=valid[f'percent_{year}'], y=valid.channel, mode='markers',
+            name=f'Terrain {year}', marker=dict(color=color, size=11, symbol=symbol),
+            customdata=valid[[f'n_{year}']],
+            hovertemplate='%{y}<br>%{x:.1f} % · n=%{customdata[0]}<extra>%{fullData.name}</extra>'))
+    fig.update_layout(height=400, margin=dict(l=0, r=20, t=10, b=20),
+        xaxis=dict(range=[0, 100], ticksuffix=' %'), yaxis=dict(autorange='reversed'),
+        legend=dict(orientation='h'), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
+    st.plotly_chart(fig, width='stretch', config={'displayModeBar': False})
+    compare['Écart 2025−2023 (points)'] = compare.percent_2025 - compare.percent_2023
+    st.dataframe(compare[['channel', 'percent_2023', 'n_2023', 'percent_2025', 'n_2025',
+        'Écart 2025−2023 (points)']].rename(columns={'channel': 'Canal', 'percent_2023': '2023 (%)',
+        'percent_2025': '2025 (%)', 'n_2023': 'n 2023', 'n_2025': 'n 2025'}), hide_index=True)
+    if compare[['percent_2023', 'percent_2025']].isna().any().any():
+        st.caption('Comparaisons masquées lorsque l’une des bases valides est inférieure à 50.')
+
+with st.expander('Sources, bases et téléchargement'):
+    st.markdown(f'[ARCOM — Les Français et l’information, baromètre]({SOURCE_URL})')
+    st.write('Terrains : 22 novembre–20 décembre 2023 (édition 2024) ; 16 juin–23 juillet 2025 (édition 2026). '
+             'Population : Français de 15 ans et plus, recueil Internet et téléphone. '
+             'Chaque taux utilise les poids et les réponses valides de sa vague et de sa question.')
+    st.write('Les sous-totaux du fichier 2026 ont été exclus du décodage des réponses détaillées. '
+             'Les filtres d’âge communs sont 15–24, 25–34 et 35+ ; les autres bornes diffèrent entre vagues. '
+             'n < 50 : pourcentage masqué selon une règle de projet, pas une règle officielle ARCOM.')
+    st.caption('Préparation UTC : ' + snapshot['prepared_utc'])
+    st.download_button('Télécharger les résultats filtrés · 2025',
+        pd.concat(exports).to_csv(index=False).encode('utf-8-sig'), 'canaux_2025_filtres.csv', 'text/csv')
+    st.download_button('Télécharger la comparaison filtrée', compare.to_csv(index=False).encode('utf-8-sig'),
+                       'canaux_comparaison_filtree.csv', 'text/csv')
+
+
+@st.fragment(run_every=60)
+def monitor_local_sources():
+    # Poll file metadata, not the Internet. Rebuild only on actual source changes.
+    try:
+        if not refresh_error and signature() != snapshot['signature']:
+            load_snapshot()
+            st.rerun()
+    except Exception as exc:
+        st.error(f'Actualisation automatique refusée : {exc}. Version valide précédente affichée.')
+    st.caption('Mise à jour : surveillance des fichiers locaux toutes les 60 s pendant l’ouverture. '
+               'Acquisition automatique de nouvelles publications non configurée.')
+
+
+monitor_local_sources()

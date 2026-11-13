@@ -1,0 +1,215 @@
+{
+  "metadata_url": "https://barometre7kfudatm-metabase-barometre.functions.fnc.fr-par.scw.cloud/api/public/dashboard/0d0d5f7d-6c27-4749-89bd-ad07fd437b5b",
+  "cards": [
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2245,
+      "name": "Répartition des locuteurs de la désinformation climatique par média - version publique - Dupliquer - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": 2241,
+      "name": "Part de cas rattachés à un narratif de désinformation - Dupliquer",
+      "display": "scalar",
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2252,
+      "name": "Liste des cas - avec campagnes de désinformation - Dupliquer - Dupliquer",
+      "display": "table",
+      "description": null
+    },
+    {
+      "id": 2246,
+      "name": "Répartition des locuteurs de la désinformation climatique - version publique - Dupliquer - Dupliquer",
+      "display": "pie",
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2251,
+      "name": "Répartition des locuteurs de la désinformation climatique public vs. privé - version publique - Modifié - Dupliquer - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2248,
+      "name": "Mésinformation vs. Cas liés à des journalistes ou chroniqueurs - Dupliquer",
+      "display": "scatter",
+      "description": null
+    },
+    {
+      "id": 2240,
+      "name": "Identification des principaux récits de désinformation  climatiques - vision CARDS - Dupliquer - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2243,
+      "name": "Evolution du nombre de cas avérés et du nombre de programmes distincts - version publique - Dupliquer - Dupliquer",
+      "display": "line",
+      "description": null
+    },
+    {
+      "id": 2242,
+      "name": "Identification des principaux récits de désinformation  climatiques - Dupliquer - Dupliquer",
+      "display": "row",
+      "description": null
+    },
+    {
+      "id": 2238,
+      "name": "Evolution des principaux récits de désinformation climatique - Dupliquer - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": 2249,
+      "name": "Cas de mésinformation climatique par heure d'information sur le changement climatique - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": null,
+      "name": null,
+      "display": null,
+      "description": null
+    },
+    {
+      "id": 2239,
+      "name": "Nombre de cas de mésinformation climatique par semaine - Dupliquer - Dupliquer",
+      "display": "scalar",
+      "description": null
+    },
+    {
+      "id": 2250,
+      "name": "Cas de mésinformation climatique par heure d'information sur le changement climatique - Dupliquer",
+      "display": "bar",
+      "description": null
+    },
+    {
+      "id": 2244,
+      "name": "Cas de mésinformation climatique par heure d'information sur le changement climatique - Scatter - Dupliquer",
+      "display": "scatter",
+      "description": null
+    }
+  ]
+}

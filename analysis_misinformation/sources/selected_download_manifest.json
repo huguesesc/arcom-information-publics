@@ -1,0 +1,58 @@
+[
+  {
+    "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133141/2026-les-francais-et-les-fausses-informations-arcom-base-anonymisee-niveau-informations-trade-off-.xlsx",
+    "path": "sources\\arcom_misinformation_2026_tradeoff_data.xlsx",
+    "bytes": 15531857,
+    "sha256": "55a1fb1c3894cdfb7bcef9535745197543fad0308d208e77cd30754bf62bc3c3",
+    "retrieved_utc": "2026-10-25T15:44:07.617867+00:00"
+  },
+  {
+    "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133138/2026-les-francais-et-les-fausses-informations-arcom-base-anonymisee-niveau-individus.xlsx",
+    "path": "sources\\arcom_misinformation_2026_individual_data.xlsx",
+    "bytes": 7889114,
+    "sha256": "a622c5a58ba4e6559a1bfdcbc45fbcbe444f356108727899cd26f2407d46dd99",
+    "retrieved_utc": "2026-10-25T15:44:02.852525+00:00"
+  },
+  {
+    "url": "https://www.arcom.fr/sites/default/files/2026-03/Arcom_Etude_Fausses_Informations_0.pdf",
+    "path": "documentation\\arcom_misinformation_2026_report.pdf",
+    "bytes": 52389569,
+    "sha256": "c075603375cf1fd152fa40c02f054518ffaf134eff8285f798fd4d6296e27ef2",
+    "retrieved_utc": "2026-10-25T15:46:15.606693+00:00"
+  },
+  {
+    "url": "https://www.arcom.fr/sites/default/files/2026-01/Arcom-les-francais-et-information-2eme-edition-2026.pdf",
+    "path": "documentation\\arcom_barometer_2026_report.pdf",
+    "bytes": 3946823,
+    "sha256": "667aecff2b92de8ac16aa8625fb8fe675f4a63cb164f061da0795aef3d59a953",
+    "retrieved_utc": "2026-10-25T15:44:11.722530+00:00"
+  },
+  {
+    "url": "https://www.insee.fr/fr/statistiques/fichier/8616815/NUM25-F8.xlsx",
+    "path": "sources\\insee_false_information_2023.xlsx",
+    "bytes": 26576,
+    "sha256": "c0bf6e5565cd6bbba7d97006082a6ab2c0b80d73611c44739f1fce35397dd2f0",
+    "retrieved_utc": "2026-10-25T15:44:03.330182+00:00"
+  },
+  {
+    "url": "https://www.arcom.fr/sites/default/files/2026-03/Arcom_Bilan_Lutee_Manipulation_Information.pdf",
+    "path": "documentation\\arcom_platforms_2026_report.pdf",
+    "bytes": 1205518,
+    "sha256": "c7348754cdc03d4a64f8c675f3a3760be992c20cf61c02cf3024e72d0334e4f5",
+    "retrieved_utc": "2026-10-25T15:44:06.508319+00:00"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/VIGINUM-FR/Rapports-Techniques/main/202306%20-%20RRN/NDD_RRN.csv",
+    "path": "sources\\viginum_rrn_domains.csv",
+    "bytes": 19342,
+    "sha256": "7cb0348ca4fe7e1f692c475c8d70e5dbf707d3078f5638f7ac552da08afe6b13",
+    "retrieved_utc": "2026-10-25T15:44:07.007752+00:00"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/VIGINUM-FR/Rapports-Techniques/main/202402%20-%20Portal%20Kombat/20241227_SGDSN_VIGINUM_NP_TLP-CLEAR_Portal-Kombat-domains.csv",
+    "path": "sources\\viginum_portal_kombat_domains.csv",
+    "bytes": 15773,
+    "sha256": "3ddeb4171166e384733bbdf16b8afc66c21b2e40adf166ac9dc107e77e176d89",
+    "retrieved_utc": "2026-10-25T15:44:07.766630+00:00"
+  }
+]

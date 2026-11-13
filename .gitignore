@@ -1,0 +1,67 @@
+# Python / local tooling
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.local/
+# Credentials and machine configuration
+.env
+.env.*
+!.env.example
+**/secrets.toml
+*.pem
+*.key
+*.p12
+.aws/
+.codex/
+.agents/
+# Survey microdata and respondent-level derived files: acquire locally
+/*.csv
+/*.txt
+/les-francais-et-l-information-arcom-2024-base-anonymisee.xlsx
+/analysis_misinformation/sources/*
+!/analysis_misinformation/sources/*manifest.json
+!/analysis_misinformation/sources/*metadata.json
+/analysis_misinformation/outputs/dashboard_eda/analysis_sample.csv
+/dashboard/data/
+# Large downloaded reference documents (retrieve through official sources)
+/analysis_misinformation/documentation/
+# Notebooks may contain respondent-level outputs; retained locally pending review
+*.ipynb
+# Local archives, rendering intermediates and exports
+/backups/
+/output/
+*.log
+*.tmp
+*.part
+*.aux
+*.nav
+*.snm
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+Thumbs.db
+.DS_Store
+/dashboard/test_results.json
+/dashboard/test_judgments_results.json
+/dashboard/test_behaviour_results.json
+
+# Legacy binary planning/course materials stay local until individually reviewed
+/*.docx
+/*.xlsx
+/*.pdf
+/*.tex
+/visuals/*
+!/visuals/roadmap_sessions_3_6.pdf
+!/visuals/roadmap_sessions_3_6.tex
+
+!/requirements.txt

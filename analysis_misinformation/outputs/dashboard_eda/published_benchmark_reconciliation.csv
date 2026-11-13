@@ -1,0 +1,14 @@
+﻿metric,computed_pct,published_rounded_pct,rounded_match
+item_1_accepted,48.390783532782066,48,True
+item_2_accepted,44.308011858563034,44,True
+item_3_accepted,45.99714055252043,46,True
+item_4_accepted,18.57729407936976,19,True
+item_5_accepted,65.16504128015062,65,True
+item_6_accepted,34.35135452515684,34,True
+item_7_accepted,40.52952303284354,41,True
+item_8_accepted,83.11867643647162,83,True
+item_9_accepted,65.15885879654714,65,True
+item_10_accepted,53.899448862370804,54,True
+always_checks,24.98927563748843,25,True
+shared_false,34.27450435066422,34,True
+tries_to_verify,34.388727738138854,34,True

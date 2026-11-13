@@ -1,0 +1,147 @@
+[
+  {
+    "path": "sources\\arcom_dataset_metadata.json",
+    "bytes": 24132,
+    "sha256": "09c1c9574aef170b260d79c3ce6042acff93f90b0da4266a919e4253d6cce9f2"
+  },
+  {
+    "path": "sources\\arcom_misinformation_2026_individual_data.xlsx",
+    "bytes": 7889114,
+    "sha256": "a622c5a58ba4e6559a1bfdcbc45fbcbe444f356108727899cd26f2407d46dd99"
+  },
+  {
+    "path": "sources\\arcom_misinformation_2026_tradeoff_data.xlsx",
+    "bytes": 15531857,
+    "sha256": "55a1fb1c3894cdfb7bcef9535745197543fad0308d208e77cd30754bf62bc3c3"
+  },
+  {
+    "path": "sources\\arcom_misinformation_metadata.json",
+    "bytes": 18310,
+    "sha256": "011445f513e93dcef9fb6b5a079c2a688c89cf5dd945dfa9477c4c5ca3a66ee4"
+  },
+  {
+    "path": "sources\\arcom_misinformation_page.html",
+    "bytes": 137324,
+    "sha256": "b78d1648d15090aaa20cd145e9a966c13aad506165d1b6eacb5eb28016bafe3a"
+  },
+  {
+    "path": "sources\\arcom_platforms_2026.html",
+    "bytes": 133965,
+    "sha256": "84e3f002ed2a8a51ea491c939ad96af32cd1ecc3bed08169a1288814660adac6"
+  },
+  {
+    "path": "sources\\context_manifest.json",
+    "bytes": 3048,
+    "sha256": "21270185296b5175646d46c112501ef73acc9097b8abdc13e8920d99bb501da0"
+  },
+  {
+    "path": "sources\\documentation_manifest.json",
+    "bytes": 3078,
+    "sha256": "960b0d682e2fd5e57e315607d7e241b153ed15af14010b19dfc51b27cb6402fe"
+  },
+  {
+    "path": "sources\\insee_false_information_2023.html",
+    "bytes": 113218,
+    "sha256": "9e9bb6f754c586a6a21d7af3db59090739de66dcf8ef7a8bdd6d9a8b61a43b24"
+  },
+  {
+    "path": "sources\\insee_false_information_2023.xlsx",
+    "bytes": 26576,
+    "sha256": "c0bf6e5565cd6bbba7d97006082a6ab2c0b80d73611c44739f1fce35397dd2f0"
+  },
+  {
+    "path": "sources\\misinformation_manifest.json",
+    "bytes": 3484,
+    "sha256": "0d2ef6552ecdbd2f8f4399b02262b8eec635c12048c2826a0d43312aac34a774"
+  },
+  {
+    "path": "sources\\ome_broadcast_cases_2025_snapshot.json",
+    "bytes": 177365,
+    "sha256": "b483ba63459f286d60e344109067f60f2ca606efa357d2e6346f62fade5d5d0d"
+  },
+  {
+    "path": "sources\\ome_public_dashboard_metadata.json",
+    "bytes": 48264,
+    "sha256": "309563d06e11e619751c19cc360597161b62e7f7814501ef238c0eaf21f93f31"
+  },
+  {
+    "path": "sources\\science_feedback_datasets.html",
+    "bytes": 153728,
+    "sha256": "81d22e6cd575fc988a182bd6ee9a708d3519d3c6e2958548f3890a8b4b6d960d"
+  },
+  {
+    "path": "sources\\selected_download_manifest.json",
+    "bytes": 3014,
+    "sha256": "5e8c18868328b64628130d934560bf6f0e6d5c17b6ea9da05cf53363578e59b5"
+  },
+  {
+    "path": "sources\\viginum_portal_kombat_domains.csv",
+    "bytes": 15773,
+    "sha256": "3ddeb4171166e384733bbdf16b8afc66c21b2e40adf166ac9dc107e77e176d89"
+  },
+  {
+    "path": "sources\\viginum_reports.json",
+    "bytes": 3341,
+    "sha256": "b3d176bd8f4445f69a6bb15c3522ed3b60f242095a00a386713853e986cf9a7f"
+  },
+  {
+    "path": "sources\\viginum_rrn_domains.csv",
+    "bytes": 19342,
+    "sha256": "7cb0348ca4fe7e1f692c475c8d70e5dbf707d3078f5638f7ac552da08afe6b13"
+  },
+  {
+    "path": "documentation\\arcom_2024_dictionary.xlsx",
+    "bytes": 89956,
+    "sha256": "db2dd38349be4216d5c05152d099db7f5ed3cca92a885184a93a6fc74dde43b9"
+  },
+  {
+    "path": "documentation\\arcom_2024_guide.pdf",
+    "bytes": 90794,
+    "sha256": "36f4aa8e1c73693ec3df4e8a00f631a99e229929017b10a8ad2d3249adbeb4e6"
+  },
+  {
+    "path": "documentation\\arcom_2024_questionnaire.pdf",
+    "bytes": 1238654,
+    "sha256": "d5fb1e40a505bfea5bd9b02cfbb8838c6b0b4ca8cb74e4e2e2e3a99b462e8402"
+  },
+  {
+    "path": "documentation\\arcom_2026_dictionary.xlsx",
+    "bytes": 126490,
+    "sha256": "34e184383e5be2d8f7c5ebb42023de47192c7e832e2a02014e13e654b42062f7"
+  },
+  {
+    "path": "documentation\\arcom_2026_guide.pdf",
+    "bytes": 160119,
+    "sha256": "035de9d81e276f0d842ee8ea8ab58d568ba3527aa08cfbae22406c5dba2b45db"
+  },
+  {
+    "path": "documentation\\arcom_barometer_2026_report.pdf",
+    "bytes": 3946823,
+    "sha256": "667aecff2b92de8ac16aa8625fb8fe675f4a63cb164f061da0795aef3d59a953"
+  },
+  {
+    "path": "documentation\\arcom_misinformation_2026_individual_dictionary.xlsx",
+    "bytes": 90008,
+    "sha256": "7a85ea8c9ddd848b2cb144319f69e8836295c3d44cb36c3011bf9746cd8cdaac"
+  },
+  {
+    "path": "documentation\\arcom_misinformation_2026_individual_guide.pdf",
+    "bytes": 772229,
+    "sha256": "bc2313384e76e489afae06831d5bca9b9799ea136e1bff920a152f7a827a250d"
+  },
+  {
+    "path": "documentation\\arcom_misinformation_2026_report.pdf",
+    "bytes": 52389569,
+    "sha256": "c075603375cf1fd152fa40c02f054518ffaf134eff8285f798fd4d6296e27ef2"
+  },
+  {
+    "path": "documentation\\arcom_misinformation_2026_tradeoff_dictionary.xlsx",
+    "bytes": 20458,
+    "sha256": "702ada6b6f0e9ff747ce97cc7160ccda3f3d3e92fa45509796a39cb981ab028e"
+  },
+  {
+    "path": "documentation\\arcom_platforms_2026_report.pdf",
+    "bytes": 1205518,
+    "sha256": "c7348754cdc03d4a64f8c675f3a3760be992c20cf61c02cf3024e72d0334e4f5"
+  }
+]

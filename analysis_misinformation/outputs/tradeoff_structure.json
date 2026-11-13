@@ -1,0 +1,18 @@
+{
+  "n_rows": 20010,
+  "columns": [
+    "IDUNIQUE_NIV_INFO",
+    "RECORD_NIV_INFO",
+    "POIDS_NIV_INFO"
+  ],
+  "first_key_distinct": 20010,
+  "first_key_multiplicities": {
+    "1": 20010
+  },
+  "record_key_distinct": 2001,
+  "record_key_multiplicities": {
+    "10": 2001
+  },
+  "weight_min": 0.5329566734898008,
+  "weight_max": 1.8379618797862123
+}

@@ -1,0 +1,16 @@
+{
+  "source_url": "https://barometre7kfudatm-metabase-barometre.functions.fnc.fr-par.scw.cloud/api/public/dashboard/0d0d5f7d-6c27-4749-89bd-ad07fd437b5b/dashcard/3005/card/2252?parameters=%5B%7B%22id%22%3A+%22a2619a3e%22%2C+%22type%22%3A+%22date%2Fall-options%22%2C+%22value%22%3A+%222025-01-01~2025-12-31%22%7D%5D",
+  "retrieved_utc": "2026-10-25T15:53:47.304978+00:00",
+  "sha256": "b483ba63459f286d60e344109067f60f2ca606efa357d2e6346f62fade5d5d0d",
+  "rows": 529,
+  "date_min": "2025-01-01T08:46:00+01:00",
+  "date_max": "2025-08-31T20:44:00+02:00",
+  "columns_exported": [
+    "start",
+    "channel_title",
+    "channel_program",
+    "clusters"
+  ],
+  "rows_truncated": null,
+  "warning": "Non-government public-dashboard snapshot. Rows may repeat a broadcast case across narratives. Not a census or prevalence denominator."
+}

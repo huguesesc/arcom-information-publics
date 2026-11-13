@@ -1,0 +1,9 @@
+﻿strata,metric,tv_standardised_pct,social_standardised_pct,social_minus_tv_pp,min_cell_n,unsupported_cells,small_base,target
+age_standardisation_group,weekly_exposure,68.56686223059178,82.18728972926056,13.620427498668775,18,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group,false_acceptance,40.19748610430307,45.645775401542245,5.448289297239173,18,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group,true_acceptance,65.23456597651605,64.92407774834314,-0.31048822817291155,18,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group,always_checks,24.58869550584103,20.067143240902208,-4.5215522649388245,18,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group + education,weekly_exposure,68.62265562577838,83.1759391507265,14.553283524948135,4,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group + education,false_acceptance,39.90640908112968,45.369541028682605,5.463131947552924,4,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group + education,true_acceptance,64.92498910938549,65.09095596396493,0.16596685457943572,4,0,True,Pooled weighted composition of TV- and social-network-preferring respondents
+age_standardisation_group + education,always_checks,24.393759553757075,21.354779364966696,-3.038980188790377,4,0,True,Pooled weighted composition of TV- and social-network-preferring respondents

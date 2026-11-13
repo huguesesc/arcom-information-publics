@@ -1,0 +1,25 @@
+{
+  "respondents_observed": 2001,
+  "respondents_stated_in_guide": 2000,
+  "columns": 2340,
+  "record_unique": true,
+  "uuid_unique": true,
+  "weights_all_positive": true,
+  "weight_min": 0.5329566734898008,
+  "weight_max": 1.8379618797862123,
+  "weight_sum": 2001.0000000000127,
+  "no_preferred_channel_n": 41,
+  "source_sha256": "a622c5a58ba4e6559a1bfdcbc45fbcbe444f356108727899cd26f2407d46dd99",
+  "published_rounded_rates_reproduced_within_one_pp": true,
+  "independent_exposure_recalculation_passed": true,
+  "score_matches_strict_inaccurate_n": 1445,
+  "score_matches_broad_inaccurate_n": 233,
+  "caveats": [
+    "Published sample size is 2000 but the supplied data contain 2001 unique individuals. All are retained; no arbitrary deletion.",
+    "FAKE1 is exposure reported by the respondent, with no attribution to TV or social media.",
+    "NEWS1BIS is preferred news access, not exclusive use or random assignment.",
+    "Ten test posts were presented as social-media posts. Seven are false and three true. This is not a broadcast-content audit.",
+    "No survey-design confidence intervals are claimed from this quota sample.",
+    "The 2026 barometer guide names POIDS03, but the downloaded barometer CSV contains POIDS. Do not apply the old name blindly."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "run_utc": "2026-10-25T16:25:11.940729+00:00",
+  "source_file": "arcom_misinformation_2026_individual_data.xlsx",
+  "source_sha256": "a622c5a58ba4e6559a1bfdcbc45fbcbe444f356108727899cd26f2407d46dd99",
+  "dictionary_sha256": "7a85ea8c9ddd848b2cb144319f69e8836295c3d44cb36c3011bf9746cd8cdaac",
+  "n": 2001,
+  "missing_preference_n": 41,
+  "routed_reaction_missing_n": 70,
+  "reconciliation_passed": true,
+  "published_benchmarks_reproduced": 13,
+  "all_selected_domains_valid": true,
+  "filter_cells": 58,
+  "filter_cells_below_50": 44,
+  "small_base_rule": "Proposed display guardrail n<50. Retain rows, flag as exploratory, avoid rankings; not an official ARCOM rule.",
+  "scope": "Only dedicated ARCOM misinformation individual file and dictionary used. No other data source or survey combined.",
+  "inference": "Weighted descriptions and transparent direct standardisation; no causal or significance claims."
+}
