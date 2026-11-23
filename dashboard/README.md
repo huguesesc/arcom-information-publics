@@ -22,6 +22,8 @@ Ouvrir http://127.0.0.1:8501. Depuis la racine du projet, utiliser `dashboard/ap
 - Vue 4 fonctionnelle : v?rification avant partage (FAKE3B), partage ant?rieur (FAKE3), r?action principale (FAKE2) et exposition d?clar?e (FAKE1). Base totale 2 001 ; r?action 1 931 avant filtres. Comportements d?clar?s, non observ?s.
 - Règle n < 50 : taux masqués, effectifs préservés. Les exports suivent les mêmes filtres et suppressions que les graphiques.
 
+Les survols indiquent le % pondéré, les codes et libellés de question, l’enquête/édition, le terrain, la base éligible, le n valide non pondéré et le poids. Ces métadonnées sont centralisées dans `hover.py` et ajoutées aux mêmes tableaux que les CSV filtrés (colonnes suffixées par vague dans l’historique). Les taux masqués restent absents des survols. Les trois tests vérifient les figures Plotly contre les octets CSV transmis aux boutons, y compris sous filtres et sur petites bases.
+
 ## Sources et préparation
 
 Deux baromètres originaux à la racine. Aucune fusion avec l'enquête fausses informations. Les réponses détaillées 2026 sont stockées sous forme de listes comprenant des sous-totaux : `data.py` sélectionne les modalités élémentaires, pas les sous-totaux.

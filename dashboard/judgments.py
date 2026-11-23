@@ -2,6 +2,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from hover import metadata, acceptance_metadata, customdata, template
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 import judgments_data as jd
 
@@ -53,7 +54,7 @@ def show(bars):
     with left,st.container(border=True):
         st.subheader('1. Acceptation des publications vraies et fausses')
         st.caption('Acceptation = « exacte » ou « plutôt exacte » · Moyenne des réponses, pas part de personnes « trompées »')
-        summary=jd.acceptance(f)
+        summary=acceptance_metadata(jd.acceptance(f))
         bars(summary,'channel',key='j_acceptance')
         exports.append(summary.assign(view='Acceptation moyenne'))
         dimension=st.selectbox('Comparer les publics',['Aucune comparaison','Âge','Niveau d’études','Canal préféré'],key='j_compare')
@@ -61,7 +62,7 @@ def show(bars):
             field={'Âge':'age','Niveau d’études':'education','Canal préféré':'preferred'}[dimension]
             tables=[]
             for name,g in f.groupby(field,sort=False):
-                tables.append(jd.acceptance(g).assign(group=f'{name} · n={len(g)}'))
+                tables.append(acceptance_metadata(jd.acceptance(g)).assign(group=f'{name} · n={len(g)}'))
             if tables:
                 comp=pd.concat(tables)
                 fig=go.Figure()
@@ -69,8 +70,8 @@ def show(bars):
                     sub=comp[comp.channel==label]
                     fig.add_trace(go.Scatter(x=sub.percent,y=sub.group,mode='markers',name=label,
                         marker=dict(color=color,size=10,symbol=symbol),
-                        hovertemplate='%{y}<br>%{x:.1f} %<extra>%{fullData.name}</extra>'))
-                fig.update_layout(height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
+                        customdata=customdata(sub), hovertemplate=template('%{y}<br>%{fullData.name}')))
+                fig.update_layout(hoverlabel=dict(align='left'), height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
                     xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'),yaxis=dict(autorange='reversed'))
                 st.plotly_chart(fig,key='j_comparison',width='stretch',config={'displayModeBar':False})
                 st.caption('Les filtres restent actifs. Points masqués si la base du groupe est inférieure à 50 ; différences descriptives.')
@@ -85,16 +86,17 @@ def show(bars):
             for code,label in [(4,'Inexacte'),(3,'Plutôt inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
                 rows.append(dict(item=i,claim=jd.SHORT_ITEMS[i-1],response=label,code=code,
                                  **estimate(f,f'CRED_{i}',[code])))
-        table=pd.DataFrame(rows)
+        table=metadata(pd.DataFrame(rows), 'items', 'misinformation',
+                       [f'CRED_{r["item"]}' for r in rows])
         fig=go.Figure()
         for code,label,color in [(3,'Plutôt inexacte','#CF9E88'),(4,'Inexacte','#A96348'),
                                   (2,'Plutôt exacte','#83B5A8'),(1,'Exacte','#12796C')]:
             sub=table[table.code==code]
             signed=sub.percent*(-1 if code>=3 else 1)
             fig.add_trace(go.Bar(x=signed,y=sub.claim,orientation='h',name=label,marker_color=color,
-                customdata=sub[['percent','n']],
-                hovertemplate='%{y}<br>%{fullData.name} : %{customdata[0]:.1f} % · n=%{customdata[1]}<extra></extra>'))
-        fig.update_layout(barmode='relative',height=max(280,len(items)*40+100),
+                customdata=customdata(sub),
+                hovertemplate=template('%{y}<br>%{fullData.name}')))
+        fig.update_layout(hoverlabel=dict(align='left'), barmode='relative',height=max(280,len(items)*40+100),
             margin=dict(l=0,r=5,t=10,b=20),xaxis=dict(range=[-100,100],tickvals=[-100,-50,0,50,100],
             ticktext=['100 %','50 %','0','50 %','100 %']),yaxis=dict(autorange='reversed'),
             legend=dict(orientation='h'),bargap=.35)
@@ -110,14 +112,16 @@ def show(bars):
         st.subheader('3. Exactitude du jugement et certitude')
         kind=st.radio('Jeu de publications',['Fausses','Vraies'],horizontal=True,key='j_certainty_kind')
         states=jd.correctness(f,range(1,8) if kind=='Fausses' else range(8,11))
+        item_codes = '1–7' if kind=='Fausses' else '8–10'
+        states=metadata(states, 'certainty', 'misinformation', f'CRED_{item_codes} ; DEG_{item_codes}')
         fig=go.Figure()
         colors=['#12796C','#83B5A8','#A96348','#CF9E88']
         for (_,r),color in zip(states.iterrows(),colors):
             fig.add_trace(go.Bar(x=[r.percent],y=['Réponses moyennes'],orientation='h',name=r.channel,
                 marker_color=color,text=[f'{r.percent:.1f} %' if pd.notna(r.percent) and r.percent>7 else ''],
                 textposition='inside',insidetextfont=dict(color='white'),
-                hovertemplate='%{fullData.name} : %{x:.1f} %<extra></extra>'))
-        fig.update_layout(barmode='stack',height=250,margin=dict(l=0,r=5,t=5,b=20),
+                customdata=customdata(states.loc[[r.name]]), hovertemplate=template('%{fullData.name}')))
+        fig.update_layout(hoverlabel=dict(align='left'), barmode='stack',height=250,margin=dict(l=0,r=5,t=5,b=20),
                           xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'))
         st.plotly_chart(fig,key='j_certainty',width='stretch',config={'displayModeBar':False})
         st.caption('Certain = « tout à fait » ou « plutôt certain ». Correct = rejet d’un faux ou acceptation d’un vrai. '
@@ -129,6 +133,8 @@ def show(bars):
         st.caption('Premier critère cité' if first else 'Cité parmi les trois premiers · Plusieurs critères possibles')
         criteria=pd.DataFrame([dict(channel=label,**estimate(f,f'criterion_{i}',[1] if first else [1,2,3]))
                                for i,label in enumerate(jd.CRITERIA,1)])
+        criteria=metadata(criteria, 'criteria', 'misinformation',
+                          [f'CRITEVAL_{i} ; CRITEVAL_BASETOTALE_{i}' for i in range(1,9)])
         bars(criteria,'channel','#6C8579',key='j_criteria')
         st.caption('Réponse rétrospective sur les éléments utilisés : ce graphique ne démontre pas leur influence réelle. '
                    'La modalité « non cité » est explicitement fournie dans la base complète.')

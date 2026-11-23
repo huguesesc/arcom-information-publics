@@ -2,6 +2,7 @@
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from hover import metadata, customdata, template
 from data import SOURCE_URL, estimate, signature, load_snapshot
 
 FORMATS = {1: 'Audio / son', 2: 'Écrit', 3: 'Vidéo', 4: 'Photos / images'}
@@ -12,8 +13,13 @@ COLORS = ['#12796C', '#477EB2', '#B08B50', '#8B769C']
 
 
 def distribution(frame, field, labels, group):
-    return pd.DataFrame([dict(group=group, response=label, **estimate(frame, field, [code]))
-                         for code, label in labels.items()])
+    table = pd.DataFrame([dict(group=group, response=label, **estimate(frame, field, [code]))
+                          for code, label in labels.items()])
+    if field.startswith(('length_', 'live_')):
+        family, i = field.split('_')
+        prefix = 'FORMAT3' if family == 'length' else 'FORMAT2'
+        return metadata(table, family, '2023', f'{prefix}_LR{i}_{prefix}_{i}_R')
+    return metadata(table, field, '2025', 'YT2_R1' if field == 'youtube_discovery' else 'YT4_R')
 
 
 def stacked(table, key):
@@ -22,11 +28,11 @@ def stacked(table, key):
     for j, response in enumerate(table.response.unique()):
         sub = table[table.response == response]
         fig.add_trace(go.Bar(y=sub.group, x=sub.percent, orientation='h', name=response,
-            marker_color=COLORS[j], customdata=sub[['n']],
+            marker_color=COLORS[j], customdata=customdata(sub),
             text=[f'{x:.0f} %' if pd.notna(x) and x >= 9 else '' for x in sub.percent],
             textposition='inside', insidetextfont=dict(color='white'),
-            hovertemplate='%{y}<br>%{fullData.name} : %{x:.1f} % · n=%{customdata[0]}<extra></extra>'))
-    fig.update_layout(barmode='stack', height=max(190, len(groups) * 65 + 110),
+            hovertemplate=template('%{y}<br>%{fullData.name}')))
+    fig.update_layout(hoverlabel=dict(align='left'), barmode='stack', height=max(190, len(groups) * 65 + 110),
         margin=dict(l=0, r=10, t=5, b=15), xaxis=dict(range=[0, 100], ticksuffix=' %'),
         yaxis=dict(autorange='reversed'), legend=dict(orientation='h', y=-.25),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
@@ -55,6 +61,7 @@ def show(frames, snapshot, bars):
         compare = st.toggle('Comparer les groupes d’âge', key='format_age_comparison')
         pref = pd.DataFrame([dict(channel=label, **estimate(old, f'format_{i}', [1]))
                              for i, label in FORMATS.items()])
+        pref = metadata(pref, 'formats', '2023', 'FORMAT_R_1–4')
         if not compare:
             bars(pref, 'channel', key='format_preference')
         else:
@@ -63,13 +70,14 @@ def show(frames, snapshot, bars):
             for j, (age, group) in enumerate(old.groupby('age', sort=True)):
                 table = pd.DataFrame([dict(channel=label, **estimate(group, f'format_{i}', [1]))
                                       for i, label in FORMATS.items()])
+                table = metadata(table, 'formats', '2023', 'FORMAT_R_1–4')
                 fig.add_trace(go.Scatter(x=table.percent, y=table.channel, mode='markers',
                     name=f'{age} · n={len(group)}', marker=dict(size=11, color=COLORS[j], symbol=['circle','diamond','square'][j]),
-                    hovertemplate='%{y} : %{x:.1f} %<extra>%{fullData.name}</extra>'))
+                    customdata=customdata(table), hovertemplate=template('%{y}<br>%{fullData.name}')))
                 exports.append(table.assign(view='Formats par âge', age_group=age, wave='2023'))
                 if len(group) < 50:
                     st.caption(f'{age} : n={len(group)}, pourcentages masqués.')
-            fig.update_layout(height=290, margin=dict(l=0, r=15, t=5, b=20),
+            fig.update_layout(hoverlabel=dict(align='left'), height=290, margin=dict(l=0, r=15, t=5, b=20),
                 xaxis=dict(range=[0,100], ticksuffix=' %'), yaxis=dict(autorange='reversed'),
                 legend=dict(orientation='h'), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
             st.plotly_chart(fig, key='format_age_dots', width='stretch', config={'displayModeBar': False})

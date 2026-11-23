@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from hover import metadata, channel_metadata, customdata, template
 from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
                   CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
 
@@ -21,8 +22,8 @@ def bars(table, label, color='#12796C', key=None):
         marker_color=[('#477EB2' if 'sociaux' in str(v) or 'vidéo' in str(v) else color)
                       for v in shown[label]],
         text=[f'{v:.1f} %' for v in shown.percent], textposition='outside',
-        customdata=shown[['n']], hovertemplate='%{y}<br>%{x:.1f} % · n = %{customdata[0]}<extra></extra>'))
-    fig.update_layout(height=max(280, 32 * len(shown) + 65), margin=dict(l=0, r=55, t=8, b=20),
+        customdata=customdata(shown), hovertemplate=template()))
+    fig.update_layout(hoverlabel=dict(align='left'), height=max(280, 32 * len(shown) + 65), margin=dict(l=0, r=55, t=8, b=20),
         xaxis=dict(range=[0, 110], ticksuffix=' %', tickvals=[0, 25, 50, 75, 100], title=None),
         yaxis=dict(title=None, automargin=True), paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color='#233B35'))
@@ -104,7 +105,7 @@ with latest:
     with left, st.container(border=True):
         st.subheader('1. Canaux utilisés pour s’informer')
         st.caption(f'Usage {frequency} · Plusieurs canaux possibles')
-        tab = channel_table(current, weekly)
+        tab = channel_metadata(channel_table(current, weekly), '2025')
         bars(tab, 'channel', key='channels')
         exports.append(tab.assign(view='Canaux', wave='2025'))
     with right, st.container(border=True):
@@ -112,6 +113,7 @@ with latest:
         st.caption('Question posée aux personnes s’informant régulièrement · Une réponse détaillée')
         pref = pd.DataFrame([dict(channel=c, **estimate(current, 'preferred', [i]))
                             for i, c in enumerate(CHANNELS, 1)])
+        pref = metadata(pref, 'preferred', '2025', 'NEWS1BIS_R1_*')
         bars(pref, 'channel', '#6C8579', key='preference')
         st.caption(f'Base valide : n = {int(current.preferred.notna().sum())} ; '
                    f'non-réponses / hors base : {int(current.preferred.isna().sum())}.')
@@ -122,6 +124,8 @@ with latest:
         st.caption(f'Usage {frequency} en général, tous motifs confondus — pas uniquement pour l’actualité')
         platform = pd.DataFrame([dict(channel=c, **estimate(current, f'platform_{i}',
             [5, 6, 7, 8] if weekly else [5, 6])) for i, c in enumerate(PLATFORMS, 1)])
+        platform = metadata(platform, 'platforms', '2025',
+                            [f'RSINFO_1_LR_R6_{i}_*' for i in range(1, 16)])
         bars(platform, 'channel', '#477EB2', key='platforms')
         exports.append(platform.assign(view='Plateformes générales', wave='2025'))
     with right, st.container(border=True):
@@ -138,6 +142,7 @@ with latest:
         labels = ['TV et réseaux', 'TV, réseaux moins souvent', 'Réseaux, TV moins souvent',
                   'Ni TV ni réseaux à cette fréquence']
         overlap = pd.DataFrame([dict(channel=c, **estimate(both, 'overlap', [c])) for c in labels])
+        overlap = metadata(overlap, 'overlap', '2025', 'NEWS1_R5_2_* ; NEWS1_R5_7_*')
         bars(overlap, 'channel', '#8A7562', key='overlap')
         exports.append(overlap.assign(view='Chevauchement', wave='2025'))
 with history:
@@ -147,7 +152,8 @@ with history:
                'Les canaux en ligne sont exclus : 133 personnes sans réponse en 2023, contre une base complète en 2025. '
                'Le traitement du routage doit être vérifié avant comparaison. '
                'Pas de comparaison du canal principal/préféré, dont la formulation change.')
-    a, b = channel_table(frames['2023'], weekly), channel_table(current, weekly)
+    a = channel_metadata(channel_table(frames['2023'], weekly), '2023')
+    b = channel_metadata(channel_table(current, weekly), '2025')
     compare = a.merge(b, on='channel', suffixes=('_2023', '_2025'))
     compare = compare[compare.channel.isin(HISTORY_CHANNELS)].copy()
     fig = go.Figure()
@@ -159,9 +165,9 @@ with history:
     for year, color, symbol in [('2023', '#8A7562', 'circle-open'), ('2025', '#12796C', 'diamond')]:
         fig.add_trace(go.Scatter(x=valid[f'percent_{year}'], y=valid.channel, mode='markers',
             name=f'Terrain {year}', marker=dict(color=color, size=11, symbol=symbol),
-            customdata=valid[[f'n_{year}']],
-            hovertemplate='%{y}<br>%{x:.1f} % · n=%{customdata[0]}<extra>%{fullData.name}</extra>'))
-    fig.update_layout(height=400, margin=dict(l=0, r=20, t=10, b=20),
+            customdata=customdata(valid.rename(columns={f'{c}_{year}': c for c in a.columns if c != 'channel'})),
+            hovertemplate=template()))
+    fig.update_layout(hoverlabel=dict(align='left'), height=400, margin=dict(l=0, r=20, t=10, b=20),
         xaxis=dict(range=[0, 100], ticksuffix=' %'), yaxis=dict(autorange='reversed'),
         legend=dict(orientation='h'), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     st.plotly_chart(fig, width='stretch', config={'displayModeBar': False})

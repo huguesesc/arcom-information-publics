@@ -1,5 +1,6 @@
 """Meaningful calculation and application checks; no browser automation."""
 import json
+from hover_checks import check_hovers
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -80,11 +81,18 @@ def main():
     assert not app.exception, str(app.exception)
     assert any('133 personnes' in x.value for x in app.caption)
     assert app.metric[0].value == '3 377'
+    check_hovers(app)
     app.selectbox(key='age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
+    app.radio[1].set_value('Au moins hebdomadaire').run()
+    check_hovers(app)
     assert app.metric[0].value == str(len(data.filter_rows(frames['2025'], age='15–24 ans')))
+    check_hovers(app)
     app.selectbox(key='gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
+    check_hovers(app)
     assert any('Base 2025 insuffisante' in x.value for x in app.warning)
     app.button[0].click().run()  # reset
     assert app.metric[0].value == '3 377'
@@ -92,11 +100,16 @@ def main():
     assert not app.exception, str(app.exception)
     assert app.metric[0].value == '3 346'
     assert any('fin 2023' in x.value for x in app.info)
+    check_hovers(app)
     app.toggle(key='format_age_comparison').set_value(True).run()
+    check_hovers(app)
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
     app.button[0].click().run()
     assert app.metric[0].value == '3 346'
