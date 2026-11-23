@@ -55,7 +55,8 @@ Thumbs.db
 /dashboard/test_judgments_results.json
 /dashboard/test_behaviour_results.json
 
-# Legacy binary planning/course materials stay local until individually reviewed
+# Legacy binary planning/course materials stay local until individually reviewed.
+# Selected planning PDFs under visuals/ are tracked by name (exceptions below).
 /*.docx
 /*.xlsx
 /*.pdf
@@ -63,5 +64,7 @@ Thumbs.db
 /visuals/*
 !/visuals/roadmap_sessions_3_6.pdf
 !/visuals/roadmap_sessions_3_6.tex
+!/visuals/project_management_roadmap_backlog_sessions_3_6.pdf
+!/visuals/project_roadmap_arcom_note_dashboard_sessions_3_6.pdf
 
 !/requirements.txt
