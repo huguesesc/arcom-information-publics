@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from bases import base_note
 from hover import metadata, channel_metadata, customdata, template
 from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
                   CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
@@ -28,10 +29,6 @@ def bars(table, label, color='#12796C', key=None):
         yaxis=dict(title=None, automargin=True), paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color='#233B35'))
     st.plotly_chart(fig, width='stretch', key=key, config={'displayModeBar': False})
-    suppressed = table[table.percent.isna()]
-    if len(suppressed):
-        st.caption('Base insuffisante (n < 50) : ' + ', '.join(
-            f'{r[label]} (n={r.n})' for _, r in suppressed.iterrows()))
 
 
 def reset():
@@ -107,6 +104,7 @@ with latest:
         st.caption(f'Usage {frequency} · Plusieurs canaux possibles')
         tab = channel_metadata(channel_table(current, weekly), '2025')
         bars(tab, 'channel', key='channels')
+        base_note(tab, len(snapshot['waves']['2025']), len(current), 'channels', '2025')
         exports.append(tab.assign(view='Canaux', wave='2025'))
     with right, st.container(border=True):
         st.subheader('2. Canal préféré pour s’informer')
@@ -115,8 +113,8 @@ with latest:
                             for i, c in enumerate(CHANNELS, 1)])
         pref = metadata(pref, 'preferred', '2025', 'NEWS1BIS_R1_*')
         bars(pref, 'channel', '#6C8579', key='preference')
-        st.caption(f'Base valide : n = {int(current.preferred.notna().sum())} ; '
-                   f'non-réponses / hors base : {int(current.preferred.isna().sum())}.')
+        base_note(pref, len(snapshot['waves']['2025']), len(current), 'preferred', '2025',
+                  missing=int(current.preferred.isna().sum()))
         exports.append(pref.assign(view='Préférence', wave='2025'))
     left, right = st.columns(2, gap='large')
     with left, st.container(border=True):
@@ -127,6 +125,7 @@ with latest:
         platform = metadata(platform, 'platforms', '2025',
                             [f'RSINFO_1_LR_R6_{i}_*' for i in range(1, 16)])
         bars(platform, 'channel', '#477EB2', key='platforms')
+        base_note(platform, len(snapshot['waves']['2025']), len(current), 'platforms', '2025')
         exports.append(platform.assign(view='Plateformes générales', wave='2025'))
     with right, st.container(border=True):
         st.subheader('4. TV et réseaux : des usages qui se croisent')
@@ -144,6 +143,7 @@ with latest:
         overlap = pd.DataFrame([dict(channel=c, **estimate(both, 'overlap', [c])) for c in labels])
         overlap = metadata(overlap, 'overlap', '2025', 'NEWS1_R5_2_* ; NEWS1_R5_7_*')
         bars(overlap, 'channel', '#8A7562', key='overlap')
+        base_note(overlap, len(snapshot['waves']['2025']), len(current), 'overlap', '2025')
         exports.append(overlap.assign(view='Chevauchement', wave='2025'))
 with history:
     st.warning('Comparaison indicative : enquêtes indépendantes, saisons différentes et ajout d’un item IA en 2025. '
@@ -175,8 +175,11 @@ with history:
     st.dataframe(compare[['channel', 'percent_2023', 'n_2023', 'percent_2025', 'n_2025',
         'Écart 2025−2023 (points)']].rename(columns={'channel': 'Canal', 'percent_2023': '2023 (%)',
         'percent_2025': '2025 (%)', 'n_2023': 'n 2023', 'n_2025': 'n 2025'}), hide_index=True)
-    if compare[['percent_2023', 'percent_2025']].isna().any().any():
-        st.caption('Comparaisons masquées lorsque l’une des bases valides est inférieure à 50.')
+    st.caption('Une comparaison nécessite deux bases suffisantes : si une vague est masquée, '
+               'les deux points du canal sont masqués dans le graphique.')
+    for year, table in [('2023', a), ('2025', b)]:
+        base_note(table[table.channel.isin(HISTORY_CHANNELS)], len(snapshot['waves'][year]),
+                  len(frames[year]), 'channels', year)
 
 with st.expander('Sources, bases et téléchargement'):
     st.markdown(f'[ARCOM — Les Français et l’information, baromètre]({SOURCE_URL})')

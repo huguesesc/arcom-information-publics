@@ -2,6 +2,7 @@
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from bases import base_note
 from hover import metadata, customdata, template
 from data import SOURCE_URL, estimate, signature, load_snapshot
 
@@ -37,10 +38,6 @@ def stacked(table, key):
         yaxis=dict(autorange='reversed'), legend=dict(orientation='h', y=-.25),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     st.plotly_chart(fig, key=key, width='stretch', config={'displayModeBar': False})
-    st.caption(' · '.join(f'{g} : n={int(table[table.group == g].iloc[0].n)}' for g in groups))
-    small = table[table.suppressed].group.unique()
-    if len(small):
-        st.caption('Pourcentages masqués (n < 50) : ' + ', '.join(small))
 
 
 def show(frames, snapshot, bars):
@@ -64,8 +61,10 @@ def show(frames, snapshot, bars):
         pref = metadata(pref, 'formats', '2023', 'FORMAT_R_1–4')
         if not compare:
             bars(pref, 'channel', key='format_preference')
+            base_note(pref, len(snapshot['waves']['2023']), len(old), 'formats', '2023')
         else:
             fig = go.Figure()
+            age_tables = []
             # All demographic filters remain active, including any selected age.
             for j, (age, group) in enumerate(old.groupby('age', sort=True)):
                 table = pd.DataFrame([dict(channel=label, **estimate(group, f'format_{i}', [1]))
@@ -74,21 +73,25 @@ def show(frames, snapshot, bars):
                 fig.add_trace(go.Scatter(x=table.percent, y=table.channel, mode='markers',
                     name=f'{age} · n={len(group)}', marker=dict(size=11, color=COLORS[j], symbol=['circle','diamond','square'][j]),
                     customdata=customdata(table), hovertemplate=template('%{y}<br>%{fullData.name}')))
+                age_tables.append(table.assign(age_group=age))
                 exports.append(table.assign(view='Formats par âge', age_group=age, wave='2023'))
-                if len(group) < 50:
-                    st.caption(f'{age} : n={len(group)}, pourcentages masqués.')
             fig.update_layout(hoverlabel=dict(align='left'), height=290, margin=dict(l=0, r=15, t=5, b=20),
                 xaxis=dict(range=[0,100], ticksuffix=' %'), yaxis=dict(autorange='reversed'),
                 legend=dict(orientation='h'), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
             st.plotly_chart(fig, key='format_age_dots', width='stretch', config={'displayModeBar': False})
+            age_bases = (pd.concat(age_tables) if age_tables else pref.assign(age_group='Aucun groupe'))
+            base_note(age_bases, len(snapshot['waves']['2023']), len(old), 'formats', '2023',
+                      label='age_group', per_row=True)
             st.caption('Les filtres restent actifs ; sélectionner « Tous » pour l’âge permet de comparer les trois groupes.')
-        st.caption(f'Base valide : n={len(old)}. Les photos/images sont une quatrième réponse du questionnaire.')
+        st.caption('Les photos/images sont une quatrième réponse du questionnaire.')
         exports.append(pref.assign(view='Formats privilégiés', wave='2023'))
     with right, st.container(border=True):
         st.subheader('2. Longueur préférée selon le format')
         st.caption('Terrain 2023 · Chaque ligne porte uniquement sur les personnes privilégiant ce format')
         lengths = pd.concat([distribution(old, f'length_{i}', LENGTHS, FORMATS[i]) for i in [1,2,3]])
         stacked(lengths, 'format_lengths')
+        base_note(lengths, len(snapshot['waves']['2023']), len(old), 'length', '2023',
+                  label='group', per_row=True)
         st.caption('Bornes en minutes telles que proposées dans l’enquête, y compris pour l’écrit. '
                    'Les bases diffèrent et les mêmes personnes peuvent figurer sur plusieurs lignes.')
         exports.append(lengths.assign(view='Longueur par format', wave='2023'))
@@ -99,6 +102,8 @@ def show(frames, snapshot, bars):
         live = pd.concat([distribution(old, f'live_{i}', {1:'En direct', 2:'Replay / différé'},
                                       FORMATS[i]) for i in [1,3]])
         stacked(live, 'format_live')
+        base_note(live, len(snapshot['waves']['2023']), len(old), 'live', '2023',
+                  label='group', per_row=True)
         exports.append(live.assign(view='Direct ou replay', wave='2023'))
     with right, st.container(border=True):
         st.subheader('4. S’informer sur YouTube')
@@ -106,11 +111,14 @@ def show(frames, snapshot, bars):
         st.markdown('**Comment les vidéos sont-elles trouvées ?**')
         discovery = distribution(recent, 'youtube_discovery', DISCOVERY, 'YouTube')
         bars(discovery.rename(columns={'response':'channel'}), 'channel', '#477EB2', key='youtube_discovery')
-        st.caption('Premier mode cité, pas genres des vidéos ni ensemble des modes utilisés. '
-                   f'Base valide : n={int(recent.youtube_discovery.notna().sum())}.')
+        base_note(discovery, len(snapshot['waves']['2025']), len(recent),
+                  'youtube_discovery', '2025', label='response')
+        st.caption('Premier mode cité, pas genres des vidéos ni ensemble des modes utilisés.')
         st.markdown('**Quelle durée est privilégiée ?**')
         yt_length = distribution(recent, 'youtube_length', LENGTHS, 'YouTube')
         stacked(yt_length, 'youtube_length')
+        base_note(yt_length, len(snapshot['waves']['2025']), len(recent), 'youtube_length', '2025',
+                  label='group', per_row=True)
         exports.extend([discovery.assign(view='YouTube découverte', wave='2025'),
                         yt_length.assign(view='YouTube durée', wave='2025')])
     with st.expander('Sources, bases et résultats filtrés · Formats'):
