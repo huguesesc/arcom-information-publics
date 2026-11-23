@@ -11,7 +11,7 @@ Private workspace for our five-person team. The Streamlit prototype has four fun
 | `dashboard/` | Streamlit application, adapters, methodology and tests |
 | `analysis_misinformation/scripts/` | Earlier acquisition and exploration scripts |
 | `analysis_misinformation/outputs/` | Saved analytical results and decoded dictionary; exploratory results are not all approved findings |
-| `visuals/` and root presentation files | Roadmap PDF/TeX (`roadmap_sessions_3_6`), nine-page deck `project_management_roadmap_backlog_sessions_3_6.pdf`, and one-page timeline `project_roadmap_arcom_note_dashboard_sessions_3_6.pdf` |
+| `visuals/` and root presentation files | One-page roadmap PDF/TeX (`roadmap_sessions_3_6`) and nine-page deck `project_management_roadmap_backlog_sessions_3_6.pdf` |
 | `scripts/fetch_dashboard_data.py`, `data_sources.json` | Reproducible acquisition of the four required official files |
 | `PROJECT_SCOPE_DECISION.md` | Proposals for collective discussion; **not adopted decisions** |
 | `BACKLOG.md` | Next improvements, separated by decision dependency |
