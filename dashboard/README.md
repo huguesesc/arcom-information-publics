@@ -51,6 +51,8 @@ Pour la rubrique 3, exécuter aussi `python test_judgments.py`. La préparation 
 
 La préparation calcule d'abord une moyenne sur sept faux ou trois vrais **pour chaque personne**, puis pondère les personnes. `n` est toujours un nombre de répondants, pas de réponses multipliées. La certitude regroupe DEG 1/2 ; un jugement est correct si CRED 3/4 pour un faux et 1/2 pour un vrai. Le canal préféré absent reste une modalité explicite (41 personnes). Les critères top 3 peuvent totaliser plus de 100 % ; les premiers critères cités totalisent 100 %.
 
+Inventaire pour la revue collective T1/D1 : [couleurs, typographie et infobulles actuelles](DESIGN_INVENTORY.md).
+
 ## Références techniques
 
 - https://docs.streamlit.io/develop/concepts/architecture/caching
