@@ -1,0 +1,96 @@
+{
+  "description": "Ressources déjà publiées sur data.gouv le 2026-12-05, absentes de data_sources.json et non lues par le tableau de bord. Ajouter un identifiant ici est une revue humaine, faite par pull request. Ce n'est pas une promotion et ce fichier ne remplace pas le manifeste.",
+  "seen_on": "2026-12-05",
+  "resources": [
+    {
+      "id": "00301c52-2cb1-4284-af96-e243f5fe4be5",
+      "title": "2024 - Les Français et l'information - Guide d'utilisation ",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240426-161624/les-francais-et-l-information-guide-d-utilisation-des-donnees.pdf",
+      "filesize": 90794,
+      "last_modified": "2026-01-30T15:42:30.926000+00:00",
+      "format": "pdf",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "23bc394b-e2b7-4fbc-8e14-d517fabaccf5",
+      "title": "2024 - Les Français et l'information - Questionnaire ",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-2024/20250513-101337/les-francais-et-l-information-questionnaire-vdef.pdf",
+      "filesize": 1238654,
+      "last_modified": "2026-01-30T15:42:23.584000+00:00",
+      "format": "pdf",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "27b0aac6-d4d8-4785-ac8c-fd0a550973db",
+      "title": "2026 - Les Français et information - 2ème édition - ARCOM - Guide d'utilisation des données.pdf",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-barometre/20260130-154542/2026-les-francais-et-information-2eme-edition-arcom-guide-dutilisation-des-donnees.pdf",
+      "filesize": 160119,
+      "last_modified": "2026-01-30T15:45:42.462000+00:00",
+      "format": "pdf",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "3fd85890-6af6-4d56-8f5a-60da23c9fe48",
+      "title": "2026 - Les Français et l'information - 2ème édition - ARCOM - Datamap.xlsx",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-linformation-barometre/20260604-074939/2026-les-francais-et-linformation-2eme-edition-arcom-datamap.xlsx",
+      "filesize": 126490,
+      "last_modified": "2026-06-04T07:49:39.877000+00:00",
+      "format": "xlsx",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "4d847a93-4cce-45a6-aa13-7aab336b967c",
+      "title": "2024 - Les Français et l'information - ARCOM - Datamap",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240426-162303/les-francais-et-l-information-arcom-2024-datamap.xlsx",
+      "filesize": 89956,
+      "last_modified": "2026-01-30T15:41:57.445000+00:00",
+      "format": "xlsx",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "5b541c73-c904-45e2-9977-e12237a2e9a6",
+      "title": "2024 - Les Français et l'information - ARCOM - base anonymisée complète",
+      "dataset": "les-francais-et-linformation-barometre",
+      "url": "https://static.data.gouv.fr/resources/etude-sur-les-francais-et-linformation/20240430-163036/les-francais-et-l-information-arcom-2024-base-anonymisee.txt",
+      "filesize": 5545125,
+      "last_modified": "2026-01-30T15:42:15.754000+00:00",
+      "format": "txt",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "10d9b54f-eba2-4383-b7fd-a133ea6b355c",
+      "title": "2026 - Les Français et les fausses informations - Arcom - Datamap niveau informations (trade-off).xlsx",
+      "dataset": "les-francais-et-les-fausses-informations",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133143/2026-les-francais-et-les-fausses-informations-arcom-datamap-niveau-informations-trade-off-.xlsx",
+      "filesize": 20458,
+      "last_modified": "2026-03-30T13:31:43.928000+00:00",
+      "format": "xlsx",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "11bbe999-7c2a-4a9e-aff3-bec5679eb4a5",
+      "title": "2026 - Les Français et les fausses informations - Arcom - Base anonymisée niveau informations (trade-off).xlsx",
+      "dataset": "les-francais-et-les-fausses-informations",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133141/2026-les-francais-et-les-fausses-informations-arcom-base-anonymisee-niveau-informations-trade-off-.xlsx",
+      "filesize": 15531857,
+      "last_modified": "2026-03-30T13:31:43.424000+00:00",
+      "format": "xlsx",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    },
+    {
+      "id": "307b1e8d-1283-47e4-8457-0542e11dcb56",
+      "title": "2026 - Les Français et les fausses informations - Arcom - Guide d'utilisation des données.pdf",
+      "dataset": "les-francais-et-les-fausses-informations",
+      "url": "https://static.data.gouv.fr/resources/les-francais-et-les-fausses-informations/20260330-133143/2026-les-francais-et-les-fausses-informations-arcom-guide-dutilisation-des-donnees.pdf",
+      "filesize": 772229,
+      "last_modified": "2026-03-30T13:32:23.348000+00:00",
+      "format": "pdf",
+      "status": "connu, non utilisé par le tableau de bord (à confirmer par l'équipe)"
+    }
+  ]
+}
