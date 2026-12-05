@@ -4,11 +4,22 @@ import plotly.graph_objects as go
 import streamlit as st
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 import judgments_data as jd
+import judgment_views as jv
 
 
 def reset():
     for key in ['j_age','j_education','j_gender','j_source']:
         st.session_state[key]='Tous'
+
+
+def publication_table(frame, items):
+    """estimate() rows for the statements on screen. The block CSV exports this table."""
+    rows=[]
+    for i in items:
+        for code,label in [(4,'Inexacte'),(3,'Plutôt inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
+            rows.append(dict(item=i,claim=jd.SHORT_ITEMS[i-1],response=label,code=code,
+                             **estimate(frame,f'CRED_{i}',[code])))
+    return pd.DataFrame(rows)
 
 
 def show(bars):
@@ -35,6 +46,8 @@ def show(bars):
                 st.rerun()
             except Exception as exc:
                 st.error(f'Actualisation refusée : {exc}')
+        representation=st.selectbox('Représentation (prototype)',jv.OPTIONS,key='j_representation')
+        st.caption(jv.PROTOTYPE_NOTE)
     f=filter_rows(full,age,edu,gender)
     if source!='Tous':
         f=f[f.preferred==source]
@@ -78,28 +91,15 @@ def show(bars):
         st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
     with right,st.container(border=True):
         st.subheader('2. Jugements publication par publication')
-        kind=st.radio('Publications à afficher',['Fausses','Vraies'],horizontal=True,key='j_items_kind')
-        items=list(range(1,8)) if kind=='Fausses' else list(range(8,11))
-        rows=[]
-        for i in items:
-            for code,label in [(4,'Inexacte'),(3,'Plutôt inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
-                rows.append(dict(item=i,claim=jd.SHORT_ITEMS[i-1],response=label,code=code,
-                                 **estimate(f,f'CRED_{i}',[code])))
-        table=pd.DataFrame(rows)
-        fig=go.Figure()
-        for code,label,color in [(3,'Plutôt inexacte','#CF9E88'),(4,'Inexacte','#A96348'),
-                                  (2,'Plutôt exacte','#83B5A8'),(1,'Exacte','#12796C')]:
-            sub=table[table.code==code]
-            signed=sub.percent*(-1 if code>=3 else 1)
-            fig.add_trace(go.Bar(x=signed,y=sub.claim,orientation='h',name=label,marker_color=color,
-                customdata=sub[['percent','n']],
-                hovertemplate='%{y}<br>%{fullData.name} : %{customdata[0]:.1f} % · n=%{customdata[1]}<extra></extra>'))
-        fig.update_layout(barmode='relative',height=max(280,len(items)*40+100),
-            margin=dict(l=0,r=5,t=10,b=20),xaxis=dict(range=[-100,100],tickvals=[-100,-50,0,50,100],
-            ticktext=['100 %','50 %','0','50 %','100 %']),yaxis=dict(autorange='reversed'),
-            legend=dict(orientation='h'),bargap=.35)
+        if representation==jv.ACCEPTED:
+            items=jv.statement_ids(representation)
+        else:
+            kind=st.radio('Publications à afficher',['Fausses','Vraies'],horizontal=True,key='j_items_kind')
+            items=jv.statement_ids(representation, kind)
+        table=publication_table(f, items)
+        fig=jv.figure(table,representation)
         st.plotly_chart(fig,key='j_items',width='stretch',config={'displayModeBar':False})
-        st.caption('À gauche : jugée inexacte. À droite : jugée exacte. La couleur représente le jugement, pas la vérité du post.')
+        st.markdown(jv.reading(representation))
         selected=st.selectbox('Lire une affirmation testée',items,
                               format_func=lambda i:jd.SHORT_ITEMS[i-1],key='j_read_item')
         st.markdown('**Affirmation présentée :** '+snapshot['labels'][str(selected)])
