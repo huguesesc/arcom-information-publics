@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 from data import EDUCATION,CHANNELS,filter_rows,estimate
+from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
 
 def show(bars):
@@ -45,7 +46,25 @@ def show(bars):
     with st.expander('Sources et résultats filtrés'):
         st.markdown(f'[ARCOM — Les Français et les fausses informations]({jd.URL})')
         st.write('FAKE1 : exposition ; FAKE2 : réaction principale ; FAKE3 : partage antérieur ; FAKE3B : vérification. Poids POIDS. Base totale diffusée : 2 001 personnes ; base réaction : 1 931 avant filtres. Enquête distincte des baromètres des panneaux 1 et 2.')
-        st.download_button('Télécharger les résultats filtrés',pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),'verification_partage.csv','text/csv')
+        layout=prototype_layout('b_layout')
+        download_pair(
+            'Télécharger les résultats filtrés',
+            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),
+            'verification_partage.csv',
+            xlsx_key='b_xlsx', xlsx_name='verification_partage.xlsx',
+            exports=exports, layout=layout,
+            panel_title='Vérification et partage',
+            filters={'Âge': age, 'Niveau d’études': edu, 'Genre': gender, 'Canal préféré': source},
+            sources=[('ARCOM — Les Français et les fausses informations', jd.URL)],
+            fieldwork='14–26 novembre 2025. Enquête en ligne, 15 ans et plus.',
+            weighting='POIDS',
+            prepared_utc=snapshot['prepared_utc'],
+            caveats=[
+                'Comportements déclarés, pas des actions observées.',
+                'L’exposition concerne les médias et Internet en général. Elle n’est pas attribuée au canal préféré.',
+                'FAKE2 (réaction) uniquement parmi les personnes exposées. Base réaction : 1 931 avant filtres.',
+                'Enquête distincte des baromètres des panneaux 1 et 2. Base totale diffusée : 2 001 personnes.',
+            ])
     @st.fragment(run_every=60)
     def monitor():
         try:

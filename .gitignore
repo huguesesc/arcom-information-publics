@@ -54,6 +54,7 @@ Thumbs.db
 /dashboard/test_results.json
 /dashboard/test_judgments_results.json
 /dashboard/test_behaviour_results.json
+/dashboard/test_export_results.json
 
 # Legacy binary planning/course materials stay local until individually reviewed
 /*.docx
