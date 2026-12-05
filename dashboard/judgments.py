@@ -4,6 +4,8 @@ import plotly.graph_objects as go
 import streamlit as st
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 import judgments_data as jd
+from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
+                       render_sentence, sidebar_control)
 
 
 def reset():
@@ -29,6 +31,7 @@ def show(bars):
         source=st.selectbox('Canal préféré',['Tous']+CHANNELS+['Non renseigné'],key='j_source')
         st.button('Réinitialiser les filtres',on_click=reset,key='j_reset',width='stretch')
         st.caption('Filtres propres à cette enquête : aucun répondant n’est joint aux baromètres des rubriques 1 et 2.')
+        narrative_mode = sidebar_control()
         if st.button('Recalculer cette enquête',key='j_refresh',width='stretch'):
             try:
                 jd.load_snapshot(force=True)
@@ -55,6 +58,10 @@ def show(bars):
         st.caption('Acceptation = « exacte » ou « plutôt exacte » · Moyenne des réponses, pas part de personnes « trompées »')
         summary=jd.acceptance(f)
         bars(summary,'channel',key='j_acceptance')
+        reference = jd.acceptance(full) if narrative_mode == MODE_COMPARE and filters_active(age, edu, gender, source) else None
+        render_sentence(explanatory_text(
+            summary, mode=narrative_mode, audience=audience_phrase(age, edu, gender, source),
+            reference=reference, kind='paired'))
         exports.append(summary.assign(view='Acceptation moyenne'))
         dimension=st.selectbox('Comparer les publics',['Aucune comparaison','Âge','Niveau d’études','Canal préféré'],key='j_compare')
         if dimension!='Aucune comparaison':
