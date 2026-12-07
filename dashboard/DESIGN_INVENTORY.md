@@ -1,6 +1,6 @@
 # Inventaire visuel et infobulles — T1
 
-Relevé statique du code au 23 novembre 2026 pour la revue collective des cinq membres du M2 DADEE. **Aucun choix D1 adopté, aucun changement de rendu.** Périmètre : `dashboard/*.py` et `.streamlit/config.toml` ; références ci-dessous relatives à `dashboard/` (fonctions et lignes indicatives). Les adaptateurs et tests ne définissent pas de style. Ce relevé ne remplace pas la revue navigateur encore indiquée comme non réalisée dans [QA.md](QA.md).
+Relevé statique du code au 23 novembre 2026 pour la revue collective des cinq membres du M2 DADEE. Les sections 1 à 4 décrivent cet état initial. La section **Décision appliquée** (7 décembre 2026) documente les choix aujourd'hui dans le code. Périmètre : `dashboard/*.py` et `.streamlit/config.toml` ; références ci-dessous relatives à `dashboard/` (fonctions et lignes indicatives). Les adaptateurs et tests ne définissent pas de style. Ce relevé ne remplace pas la revue navigateur encore indiquée comme non réalisée dans [QA.md](QA.md).
 
 ## 1. Couleurs actuelles
 
@@ -107,3 +107,27 @@ Dates, pondération et explications des bases existent dans les captions/expande
 | Stabilité / contexte | Fixer l'association âge/couleur indépendamment des filtres ? Quelle place donner aux futures métadonnées T2 pour garder une lecture claire ? | Couleurs d'âge positionnelles (§1), champs manquants au survol (§3) |
 
 Ces questions préparent D1 ; [PROJECT_SCOPE_DECISION.md](../PROJECT_SCOPE_DECISION.md) reste un document de propositions, sans validation implicite du périmètre analytique par cet inventaire.
+
+## 5. Décision appliquée (7 décembre 2026)
+
+Choix rendus dans le code après relecture des graphiques, sans modifier les effectifs, les poids ni la règle n < 50. Les couleurs vivent dans `palette.py`.
+
+**Couleur par défaut.** Toutes les barres d'une seule série utilisent le teal du thème `#12796C` (`NEUTRAL`). La règle qui bleuissait un libellé contenant `sociaux` ou `vidéo` a été retirée, de même que les couleurs ad hoc du canal préféré (`#6C8579`), des plateformes (`#477EB2`) et du chevauchement (`#8A7562`). Une couleur différente n'apparaît que si elle encode une catégorie, avec légende ou libellé.
+
+**Couleurs conservées, toujours les mêmes d'un graphique à l'autre :**
+
+| Sens | Couleurs et signes | Où |
+|---|---|---|
+| Vague 2023 vs 2025 | 2023 `#8A7562` + cercle ouvert ; 2025 `#12796C` + losange ; liaison `#BCCAC4` | Historique des canaux comparables |
+| Publications fausses vs vraies | Fausses `#B06F54` + cercle ; vraies `#12796C` + losange | Comparaison d'acceptation (le résumé à deux barres reste neutre : les libellés suffisent) |
+| Jugement déclaré, échelle ordonnée | Exacte `#12796C` ; Plutôt exacte `#83B5A8` ; Plutôt inexacte `#CF9E88` ; Inexacte `#A96348` | Graphique divergent par publication |
+| Exactitude × certitude, même polarité | Correct / certain `#12796C` ; Correct / incertain `#83B5A8` ; Incorrect / certain `#A96348` ; Incorrect / incertain `#CF9E88` | Barre empilée |
+| Âge, association stable (plus selon la position après filtre) | 15–24 `#12796C` + cercle ; 25–34 `#477EB2` + losange ; 35+ `#B08B50` + carré | Formats par âge |
+| Durée, ordre long → court | Plus de 20 min `#12796C` ; 5 à 20 min `#477EB2` ; Moins de 5 min `#B08B50` | Longueur par format et durée YouTube |
+| Direct / replay | En direct `#12796C` ; Replay / différé `#477EB2` | Direct ou à la demande |
+
+**Infobulles.** Le texte n'est plus coupé à 38 caractères mais à 68. La valeur pondérée est en gras sur la première ligne ; l'enquête et le terrain, puis l'effectif et la pondération, partagent une ligne. Les colonnes exportées restent du texte brut, sans balises.
+
+**Note Formats / YouTube.** Le bandeau d'avertissement en tête de rubrique a été retiré. L'information figure en petite légende sous « S'informer sur YouTube », et demeure dans l'encadré Sources.
+
+**Affirmation testée.** Le thème court, le libellé intégral (« Affirmation présentée ») et le statut ARCOM (FAUSSE / VRAIE) sont affichés au-dessus du graphique, pour les dix publications, y compris après un basculement Fausses / Vraies.

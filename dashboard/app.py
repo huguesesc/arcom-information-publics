@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from bases import base_note
 from hover import metadata, channel_metadata, customdata, template
+from palette import NEUTRAL, CONNECTOR, WAVE, TEXT, HOVERLABEL
 from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
                   CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
 
@@ -17,17 +18,16 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:12px}
 </style>''', unsafe_allow_html=True)
 
 
-def bars(table, label, color='#12796C', key=None):
+def bars(table, label, color=NEUTRAL, key=None):
     shown = table[table.percent.notna()].sort_values('percent')
     fig = go.Figure(go.Bar(x=shown.percent, y=shown[label], orientation='h',
-        marker_color=[('#477EB2' if 'sociaux' in str(v) or 'vidéo' in str(v) else color)
-                      for v in shown[label]],
+        marker_color=color,
         text=[f'{v:.1f} %' for v in shown.percent], textposition='outside',
         customdata=customdata(shown), hovertemplate=template()))
-    fig.update_layout(hoverlabel=dict(align='left'), height=max(280, 32 * len(shown) + 65), margin=dict(l=0, r=55, t=8, b=20),
+    fig.update_layout(hoverlabel=HOVERLABEL, height=max(280, 32 * len(shown) + 65), margin=dict(l=0, r=55, t=8, b=20),
         xaxis=dict(range=[0, 110], ticksuffix=' %', tickvals=[0, 25, 50, 75, 100], title=None),
         yaxis=dict(title=None, automargin=True), paper_bgcolor='rgba(0,0,0,0)',
-        plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color='#233B35'))
+        plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color=TEXT))
     st.plotly_chart(fig, width='stretch', key=key, config={'displayModeBar': False})
 
 
@@ -112,7 +112,7 @@ with latest:
         pref = pd.DataFrame([dict(channel=c, **estimate(current, 'preferred', [i]))
                             for i, c in enumerate(CHANNELS, 1)])
         pref = metadata(pref, 'preferred', '2025', 'NEWS1BIS_R1_*')
-        bars(pref, 'channel', '#6C8579', key='preference')
+        bars(pref, 'channel', key='preference')
         base_note(pref, len(snapshot['waves']['2025']), len(current), 'preferred', '2025',
                   missing=int(current.preferred.isna().sum()))
         exports.append(pref.assign(view='Préférence', wave='2025'))
@@ -124,7 +124,7 @@ with latest:
             [5, 6, 7, 8] if weekly else [5, 6])) for i, c in enumerate(PLATFORMS, 1)])
         platform = metadata(platform, 'platforms', '2025',
                             [f'RSINFO_1_LR_R6_{i}_*' for i in range(1, 16)])
-        bars(platform, 'channel', '#477EB2', key='platforms')
+        bars(platform, 'channel', key='platforms')
         base_note(platform, len(snapshot['waves']['2025']), len(current), 'platforms', '2025')
         exports.append(platform.assign(view='Plateformes générales', wave='2025'))
     with right, st.container(border=True):
@@ -142,7 +142,7 @@ with latest:
                   'Ni TV ni réseaux à cette fréquence']
         overlap = pd.DataFrame([dict(channel=c, **estimate(both, 'overlap', [c])) for c in labels])
         overlap = metadata(overlap, 'overlap', '2025', 'NEWS1_R5_2_* ; NEWS1_R5_7_*')
-        bars(overlap, 'channel', '#8A7562', key='overlap')
+        bars(overlap, 'channel', key='overlap')
         base_note(overlap, len(snapshot['waves']['2025']), len(current), 'overlap', '2025')
         exports.append(overlap.assign(view='Chevauchement', wave='2025'))
 with history:
@@ -160,14 +160,14 @@ with history:
     valid = compare.dropna(subset=['percent_2023', 'percent_2025'])
     for _, r in valid.iterrows():
         fig.add_trace(go.Scatter(x=[r.percent_2023, r.percent_2025], y=[r.channel, r.channel],
-                                mode='lines', line=dict(color='#BCCAC4', width=2), showlegend=False,
+                                mode='lines', line=dict(color=CONNECTOR, width=2), showlegend=False,
                                 hoverinfo='skip'))
-    for year, color, symbol in [('2023', '#8A7562', 'circle-open'), ('2025', '#12796C', 'diamond')]:
+    for year, symbol in [('2023', 'circle-open'), ('2025', 'diamond')]:
         fig.add_trace(go.Scatter(x=valid[f'percent_{year}'], y=valid.channel, mode='markers',
-            name=f'Terrain {year}', marker=dict(color=color, size=11, symbol=symbol),
+            name=f'Terrain {year}', marker=dict(color=WAVE[year], size=11, symbol=symbol),
             customdata=customdata(valid.rename(columns={f'{c}_{year}': c for c in a.columns if c != 'channel'})),
             hovertemplate=template()))
-    fig.update_layout(hoverlabel=dict(align='left'), height=400, margin=dict(l=0, r=20, t=10, b=20),
+    fig.update_layout(hoverlabel=HOVERLABEL, height=400, margin=dict(l=0, r=20, t=10, b=20),
         xaxis=dict(range=[0, 100], ticksuffix=' %'), yaxis=dict(autorange='reversed'),
         legend=dict(orientation='h'), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)')
     st.plotly_chart(fig, width='stretch', config={'displayModeBar': False})

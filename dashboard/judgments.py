@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from bases import base_note
 from hover import metadata, acceptance_metadata, customdata, template
+from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVERLABEL
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 import judgments_data as jd
 
@@ -68,12 +69,12 @@ def show(bars):
             if tables:
                 comp=pd.concat(tables)
                 fig=go.Figure()
-                for label,color,symbol in [('Publications fausses','#B06F54','circle'),('Publications vraies','#12796C','diamond')]:
+                for label in ['Publications fausses','Publications vraies']:
                     sub=comp[comp.channel==label]
                     fig.add_trace(go.Scatter(x=sub.percent,y=sub.group,mode='markers',name=label,
-                        marker=dict(color=color,size=10,symbol=symbol),
+                        marker=dict(color=POST_STATUS[label],size=10,symbol=POST_SYMBOL[label]),
                         customdata=customdata(sub), hovertemplate=template('%{y}<br>%{fullData.name}')))
-                fig.update_layout(hoverlabel=dict(align='left'), height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
+                fig.update_layout(hoverlabel=HOVERLABEL, height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
                     xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'),yaxis=dict(autorange='reversed'))
                 st.plotly_chart(fig,key='j_comparison',width='stretch',config={'displayModeBar':False})
                 base_note(comp.assign(group=comp.group.str.rsplit(' · n=', n=1).str[0]),
@@ -86,6 +87,14 @@ def show(bars):
         st.subheader('2. Jugements publication par publication')
         kind=st.radio('Publications à afficher',['Fausses','Vraies'],horizontal=True,key='j_items_kind')
         items=list(range(1,8)) if kind=='Fausses' else list(range(8,11))
+        if st.session_state.get('j_read_item') not in items:
+            st.session_state['j_read_item'] = items[0]
+        selected=st.selectbox('Lire une affirmation testée',items,
+                              format_func=lambda i:jd.SHORT_ITEMS[i-1],key='j_read_item')
+        st.markdown('**'+jd.SHORT_ITEMS[selected-1]+'**')
+        st.markdown('**Affirmation présentée :** '+snapshot['labels'][str(selected)])
+        st.caption('Statut dans l’étude : '+('FAUSSE' if selected<=7 else 'VRAIE')
+                   +'. Ces formulations décrivent le test de novembre 2025.')
         rows=[]
         for i in items:
             for code,label in [(4,'Inexacte'),(3,'Plutôt inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
@@ -94,24 +103,20 @@ def show(bars):
         table=metadata(pd.DataFrame(rows), 'items', 'misinformation',
                        [f'CRED_{r["item"]}' for r in rows])
         fig=go.Figure()
-        for code,label,color in [(3,'Plutôt inexacte','#CF9E88'),(4,'Inexacte','#A96348'),
-                                  (2,'Plutôt exacte','#83B5A8'),(1,'Exacte','#12796C')]:
+        for code,label in [(3,'Plutôt inexacte'),(4,'Inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
             sub=table[table.code==code]
             signed=sub.percent*(-1 if code>=3 else 1)
-            fig.add_trace(go.Bar(x=signed,y=sub.claim,orientation='h',name=label,marker_color=color,
+            fig.add_trace(go.Bar(x=signed,y=sub.claim,orientation='h',name=label,
+                marker_color=JUDGMENT[label],
                 customdata=customdata(sub),
                 hovertemplate=template('%{y}<br>%{fullData.name}')))
-        fig.update_layout(hoverlabel=dict(align='left'), barmode='relative',height=max(280,len(items)*40+100),
+        fig.update_layout(hoverlabel=HOVERLABEL, barmode='relative',height=max(280,len(items)*40+100),
             margin=dict(l=0,r=5,t=10,b=20),xaxis=dict(range=[-100,100],tickvals=[-100,-50,0,50,100],
             ticktext=['100 %','50 %','0','50 %','100 %']),yaxis=dict(autorange='reversed'),
             legend=dict(orientation='h'),bargap=.35)
         st.plotly_chart(fig,key='j_items',width='stretch',config={'displayModeBar':False})
         base_note(table, len(full), len(f), 'items', 'misinformation', label='claim')
-        st.caption('À gauche : jugée inexacte. À droite : jugée exacte. La couleur représente le jugement, pas la vérité du post.')
-        selected=st.selectbox('Lire une affirmation testée',items,
-                              format_func=lambda i:jd.SHORT_ITEMS[i-1],key='j_read_item')
-        st.markdown('**Affirmation présentée :** '+snapshot['labels'][str(selected)])
-        st.caption('Statut dans l’étude : '+('FAUSSE' if selected<=7 else 'VRAIE')+'. Ces formulations décrivent le test de novembre 2025.')
+        st.caption('À gauche : jugée inexacte. À droite : jugée exacte. La couleur représente le jugement déclaré, pas la vérité du post.')
         exports.append(table.assign(view='Jugements par publication'))
     left,right=st.columns(2,gap='large')
     with left,st.container(border=True):
@@ -121,13 +126,13 @@ def show(bars):
         item_codes = '1–7' if kind=='Fausses' else '8–10'
         states=metadata(states, 'certainty', 'misinformation', f'CRED_{item_codes} ; DEG_{item_codes}')
         fig=go.Figure()
-        colors=['#12796C','#83B5A8','#A96348','#CF9E88']
-        for (_,r),color in zip(states.iterrows(),colors):
+        for _,r in states.iterrows():
             fig.add_trace(go.Bar(x=[r.percent],y=['Réponses moyennes'],orientation='h',name=r.channel,
-                marker_color=color,text=[f'{r.percent:.1f} %' if pd.notna(r.percent) and r.percent>7 else ''],
+                marker_color=CERTAINTY.get(r.channel, NEUTRAL),
+                text=[f'{r.percent:.1f} %' if pd.notna(r.percent) and r.percent>7 else ''],
                 textposition='inside',insidetextfont=dict(color='white'),
                 customdata=customdata(states.loc[[r.name]]), hovertemplate=template('%{fullData.name}')))
-        fig.update_layout(hoverlabel=dict(align='left'), barmode='stack',height=250,margin=dict(l=0,r=5,t=5,b=20),
+        fig.update_layout(hoverlabel=HOVERLABEL, barmode='stack',height=250,margin=dict(l=0,r=5,t=5,b=20),
                           xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'))
         st.plotly_chart(fig,key='j_certainty',width='stretch',config={'displayModeBar':False})
         base_note(states, len(full), len(f), 'certainty', 'misinformation', label='channel')
@@ -142,7 +147,7 @@ def show(bars):
                                for i,label in enumerate(jd.CRITERIA,1)])
         criteria=metadata(criteria, 'criteria', 'misinformation',
                           [f'CRITEVAL_{i} ; CRITEVAL_BASETOTALE_{i}' for i in range(1,9)])
-        bars(criteria,'channel','#6C8579',key='j_criteria')
+        bars(criteria,'channel',key='j_criteria')
         base_note(criteria, len(full), len(f), 'criteria', 'misinformation', label='channel')
         st.caption('Réponse rétrospective sur les éléments utilisés : ce graphique ne démontre pas leur influence réelle. '
                    'La modalité « non cité » est explicitement fournie dans la base complète.')
