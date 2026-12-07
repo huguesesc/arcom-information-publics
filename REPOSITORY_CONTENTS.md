@@ -5,6 +5,7 @@ The existing folders were preserved. No survey files or historical analytical ou
 ## Version-controlled in the initial repository
 
 - All dashboard Python modules, current theme, tests and methodology documents.
+- [Dashboard design inventory](dashboard/DESIGN_INVENTORY.md): current colours, typography and hover information; proposals for collective review.
 - Root onboarding, acquisition manifest/downloader, pinned dashboard requirements and Windows launchers.
 - Project handoff and `PROJECT_SCOPE_DECISION.md` (proposed scope, not approved).
 - Existing research scripts, narrative reports and aggregate tables/figures under `analysis_misinformation/outputs/`. These include exploratory/unstable comparisons: tracking them preserves evidence, not endorsement. Consult the scope document before using a result.
