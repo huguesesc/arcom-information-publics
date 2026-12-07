@@ -1,5 +1,6 @@
 """Raw weighted reconciliation, routing and Streamlit interactions for panel 4."""
 import json
+from hover_checks import check_hovers
 import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
@@ -33,10 +34,13 @@ def main():
     assert not app.exception, str(app.exception)
     assert [m.value for m in app.metric] == ['70.2 %', '25.0 %', '34.3 %']
     assert any('1 931' in x.value or '1931' in x.value for x in app.caption)
+    check_hovers(app)
     app.selectbox(key='b_age').select(jd.AGES[0]).run()
+    check_hovers(app)
     assert not app.exception, str(app.exception)
     app.selectbox(key='b_gender').select(app.selectbox(key='b_gender').options[-1]).run()
     assert not app.exception
+    check_hovers(app)
     assert all(m.value == 'Base insuffisante' for m in app.metric)
     app.button(key='b_reset').click().run()
     assert not app.exception and app.metric[1].value == '25.0 %'

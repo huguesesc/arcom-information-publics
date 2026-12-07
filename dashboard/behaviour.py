@@ -1,5 +1,6 @@
 import pandas as pd
 import streamlit as st
+from hover import metadata
 from data import EDUCATION,CHANNELS,filter_rows,estimate
 import judgments_data as jd
 
@@ -39,6 +40,7 @@ def show(bars):
             with col,st.container(border=True):
                 st.subheader(title);st.caption(note)
                 table=pd.DataFrame([dict(channel=label,**estimate(f,field,[code])) for code,label in labels.items()])
+                table=metadata(table, field, 'misinformation', field)
                 bars(table,'channel',key='b_'+field)
                 st.caption(f'Base valide : n={int(f[field].notna().sum())} ; hors base / absences : {int(f[field].isna().sum())}.')
                 exports.append(table.assign(indicator=field))

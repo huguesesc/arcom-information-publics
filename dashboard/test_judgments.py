@@ -1,5 +1,6 @@
 """Calculation, routing and live Streamlit execution checks for panel 3."""
 import json
+from hover_checks import check_hovers
 import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
@@ -42,7 +43,9 @@ def main():
     app.radio[0].set_value('3 · Jugements').run()
     assert not app.exception,str(app.exception)
     assert app.metric[0].value=='2 001'
+    check_hovers(app)
     app.selectbox(key='j_compare').select('Âge').run()
+    check_hovers(app)
     assert not app.exception,str(app.exception)
     app.radio(key='j_items_kind').set_value('Vraies').run()
     assert not app.exception
@@ -50,11 +53,15 @@ def main():
     app.radio(key='j_certainty_kind').set_value('Vraies').run()
     app.toggle(key='j_first_criterion').set_value(True).run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='j_source').select('Télévision').run()
+    check_hovers(app)
     assert not app.exception and app.metric[0].value=='801'
     app.selectbox(key='j_age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='j_gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
     assert any('Base insuffisante' in x.value for x in app.warning)
     app.button(key='j_reset').click().run()
