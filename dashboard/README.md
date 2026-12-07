@@ -24,6 +24,18 @@ Ouvrir http://127.0.0.1:8501. Depuis la racine du projet, utiliser `dashboard/ap
 
 Les survols indiquent le % pondéré, les codes et libellés de question, l’enquête/édition, le terrain, la base éligible, le n valide non pondéré et le poids. Ces métadonnées sont centralisées dans `hover.py` et ajoutées aux mêmes tableaux que les CSV filtrés (colonnes suffixées par vague dans l’historique). Les taux masqués restent absents des survols. Les trois tests vérifient les figures Plotly contre les octets CSV transmis aux boutons, y compris sous filtres et sur petites bases.
 
+## Lecture des bases
+
+Chaque graphique ou bloc utilise la même note compacte (`bases.py`). Les effectifs sont **non pondérés** :
+
+- **Échantillon total de l’enquête (N)** : tous les répondants diffusés de la vague, avant filtres ; les enquêtes restent distinctes.
+- **Public filtré (N)** : répondants conservés après les filtres latéraux.
+- **Base valide de la question (n)** : personnes entrant dans le calcul affiché ; les bases par ligne/groupe sont détaillées lorsqu’elles diffèrent, et pour les formats conditionnels. Pour les moyennes de jugements, n compte les personnes, pas leurs réponses répétées.
+- **Base conditionnelle** : population à laquelle la question est adressée (personnes s’informant régulièrement, privilégiant le format, répondant aux questions YouTube, ou exposées pour FAKE2 (FAKE1 ≠ 6)). Le libellé reprend `hover.py` ; l’éligibilité et la réponse valide restent deux notions distinctes, même si leurs effectifs coïncident. « Sans condition supplémentaire » désigne une question sur le public filtré.
+- **Non-réponses / hors base** : effectif exclu de la base valide dans le public filtré, affiché là où il était déjà calculé. Il réunit absences et routage ; il ne mesure pas à lui seul la non-réponse parmi les seules personnes éligibles.
+
+Les **taux sont pondérés** par `POIDS03` (terrain 2023) ou `POIDS` (terrain 2025 et enquête fausses informations). La note rappelle systématiquement : **n < 50 : pourcentage masqué (règle du projet, pas une règle ARCOM)**, avec les lignes masquées et leurs effectifs. Les dénominateurs, calculs, métadonnées de survol et exports restent inchangés.
+
 ## Sources et préparation
 
 Deux baromètres originaux à la racine. Aucune fusion avec l'enquête fausses informations. Les réponses détaillées 2026 sont stockées sous forme de listes comprenant des sous-totaux : `data.py` sélectionne les modalités élémentaires, pas les sous-totaux.

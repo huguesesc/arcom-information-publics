@@ -2,6 +2,7 @@ import json
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from bases import base_note
 from hover import metadata, acceptance_metadata, customdata, template
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 import judgments_data as jd
@@ -56,6 +57,7 @@ def show(bars):
         st.caption('Acceptation = « exacte » ou « plutôt exacte » · Moyenne des réponses, pas part de personnes « trompées »')
         summary=acceptance_metadata(jd.acceptance(f))
         bars(summary,'channel',key='j_acceptance')
+        base_note(summary, len(full), len(f), 'acceptance', 'misinformation', label='channel')
         exports.append(summary.assign(view='Acceptation moyenne'))
         dimension=st.selectbox('Comparer les publics',['Aucune comparaison','Âge','Niveau d’études','Canal préféré'],key='j_compare')
         if dimension!='Aucune comparaison':
@@ -74,7 +76,10 @@ def show(bars):
                 fig.update_layout(hoverlabel=dict(align='left'), height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
                     xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'),yaxis=dict(autorange='reversed'))
                 st.plotly_chart(fig,key='j_comparison',width='stretch',config={'displayModeBar':False})
-                st.caption('Les filtres restent actifs. Points masqués si la base du groupe est inférieure à 50 ; différences descriptives.')
+                base_note(comp.assign(group=comp.group.str.rsplit(' · n=', n=1).str[0]),
+                          len(full), len(f), 'acceptance', 'misinformation',
+                          label='group', per_row=True)
+                st.caption('Les filtres restent actifs ; différences descriptives.')
                 exports.append(comp.assign(view='Acceptation par public'))
         st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
     with right,st.container(border=True):
@@ -101,6 +106,7 @@ def show(bars):
             ticktext=['100 %','50 %','0','50 %','100 %']),yaxis=dict(autorange='reversed'),
             legend=dict(orientation='h'),bargap=.35)
         st.plotly_chart(fig,key='j_items',width='stretch',config={'displayModeBar':False})
+        base_note(table, len(full), len(f), 'items', 'misinformation', label='claim')
         st.caption('À gauche : jugée inexacte. À droite : jugée exacte. La couleur représente le jugement, pas la vérité du post.')
         selected=st.selectbox('Lire une affirmation testée',items,
                               format_func=lambda i:jd.SHORT_ITEMS[i-1],key='j_read_item')
@@ -124,8 +130,9 @@ def show(bars):
         fig.update_layout(hoverlabel=dict(align='left'), barmode='stack',height=250,margin=dict(l=0,r=5,t=5,b=20),
                           xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'))
         st.plotly_chart(fig,key='j_certainty',width='stretch',config={'displayModeBar':False})
+        base_note(states, len(full), len(f), 'certainty', 'misinformation', label='channel')
         st.caption('Certain = « tout à fait » ou « plutôt certain ». Correct = rejet d’un faux ou acceptation d’un vrai. '
-                   f'Base : n={len(f)} personnes ; moyenne des réponses par personne, puis pondération.')
+                   'Moyenne des réponses par personne, puis pondération.')
         exports.append(states.assign(view='Exactitude et certitude',item_set=kind))
     with right,st.container(border=True):
         st.subheader('4. Critères de jugement déclarés')
@@ -136,6 +143,7 @@ def show(bars):
         criteria=metadata(criteria, 'criteria', 'misinformation',
                           [f'CRITEVAL_{i} ; CRITEVAL_BASETOTALE_{i}' for i in range(1,9)])
         bars(criteria,'channel','#6C8579',key='j_criteria')
+        base_note(criteria, len(full), len(f), 'criteria', 'misinformation', label='channel')
         st.caption('Réponse rétrospective sur les éléments utilisés : ce graphique ne démontre pas leur influence réelle. '
                    'La modalité « non cité » est explicitement fournie dans la base complète.')
         exports.append(criteria.assign(view='Critères premier cité' if first else 'Critères top 3'))
