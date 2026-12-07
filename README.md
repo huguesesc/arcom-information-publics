@@ -31,6 +31,8 @@ cd dashboard
 
 On macOS/Linux use `.venv/bin/python` instead. The browser address is http://127.0.0.1:8501; each teammate runs their own server. A localhost link is not a shared deployment.
 
+If the four official files are missing, the app now downloads and verifies them on first run, then builds the caches. That is what Streamlit Community Cloud uses. See [DEPLOYMENT.md](DEPLOYMENT.md) for the Cloud settings (repository, branch, main file `dashboard/app.py`, Python 3.12, no secrets).
+
 ## Validation
 
 From root, after obtaining data:
