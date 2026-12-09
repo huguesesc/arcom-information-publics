@@ -1,0 +1,131 @@
+﻿item,short,facteur,niveau,N,part
+1,Soignants et vaccination,format,Image et texte,625,0.312343828085957
+1,Soignants et vaccination,format,Texte uniquement,646,0.322838580709645
+1,Soignants et vaccination,format,Vidéo et texte,730,0.364817591204398
+2,Cartes météo de TF1,format,Vidéo et texte,753,0.376311844077961
+2,Cartes météo de TF1,format,Image et texte,633,0.316341829085457
+2,Cartes météo de TF1,format,Texte uniquement,615,0.307346326836582
+3,Éoliennes et microfibres,format,Vidéo et texte,735,0.367316341829085
+3,Éoliennes et microfibres,format,Texte uniquement,642,0.320839580209895
+3,Éoliennes et microfibres,format,Image et texte,624,0.311844077961019
+4,Prêt de véhicule,format,Image et texte,582,0.290854572713643
+4,Prêt de véhicule,format,Texte uniquement,788,0.393803098450775
+4,Prêt de véhicule,format,Vidéo et texte,631,0.315342328835582
+5,Manifestation à Londres,format,Texte uniquement,629,0.314342828585707
+5,Manifestation à Londres,format,Vidéo et texte,679,0.339330334832584
+5,Manifestation à Londres,format,Image et texte,693,0.346326836581709
+6,Zelensky et aide internationale,format,Vidéo et texte,696,0.347826086956522
+6,Zelensky et aide internationale,format,Image et texte,677,0.338330834582709
+6,Zelensky et aide internationale,format,Texte uniquement,628,0.31384307846077
+7,Publicités dans WhatsApp,format,Texte uniquement,712,0.355822088955522
+7,Publicités dans WhatsApp,format,Image et texte,681,0.340329835082459
+7,Publicités dans WhatsApp,format,Vidéo et texte,608,0.303848075962019
+8,Australie et réseaux sociaux,format,Vidéo et texte,713,0.35632183908046
+8,Australie et réseaux sociaux,format,Image et texte,646,0.322838580709645
+8,Australie et réseaux sociaux,format,Texte uniquement,642,0.320839580209895
+9,Tests dans la boxe,format,Vidéo et texte,686,0.342828585707146
+9,Tests dans la boxe,format,Texte uniquement,604,0.301849075462269
+9,Tests dans la boxe,format,Image et texte,711,0.355322338830585
+10,Achat de voix en Moldavie,format,Texte uniquement,644,0.32183908045977
+10,Achat de voix en Moldavie,format,Vidéo et texte,645,0.322338830584708
+10,Achat de voix en Moldavie,format,Image et texte,712,0.355822088955522
+1,Soignants et vaccination,source_post,Influenceur,1004,0.501749125437281
+1,Soignants et vaccination,source_post,Compte inconnu,997,0.498250874562719
+2,Cartes météo de TF1,source_post,Compte inconnu,1095,0.547226386806597
+2,Cartes météo de TF1,source_post,Influenceur,906,0.452773613193403
+3,Éoliennes et microfibres,source_post,Influenceur,1029,0.51424287856072
+3,Éoliennes et microfibres,source_post,Compte inconnu,972,0.48575712143928
+4,Prêt de véhicule,source_post,Compte inconnu,1052,0.525737131434283
+4,Prêt de véhicule,source_post,Influenceur,949,0.474262868565717
+5,Manifestation à Londres,source_post,Compte inconnu,1020,0.509745127436282
+5,Manifestation à Londres,source_post,Influenceur,981,0.490254872563718
+6,Zelensky et aide internationale,source_post,Compte inconnu,1015,0.507246376811594
+6,Zelensky et aide internationale,source_post,Influenceur,986,0.492753623188406
+7,Publicités dans WhatsApp,source_post,Compte inconnu,1021,0.510244877561219
+7,Publicités dans WhatsApp,source_post,Influenceur,980,0.489755122438781
+8,Australie et réseaux sociaux,source_post,Média connu,482,0.24087956021989
+8,Australie et réseaux sociaux,source_post,Média peu connu,460,0.229885057471264
+8,Australie et réseaux sociaux,source_post,Compte inconnu,538,0.268865567216392
+8,Australie et réseaux sociaux,source_post,Influenceur,521,0.260369815092454
+9,Tests dans la boxe,source_post,Média peu connu,537,0.268365817091454
+9,Tests dans la boxe,source_post,Influenceur,494,0.24687656171914
+9,Tests dans la boxe,source_post,Média connu,491,0.245377311344328
+9,Tests dans la boxe,source_post,Compte inconnu,479,0.239380309845078
+10,Achat de voix en Moldavie,source_post,Compte inconnu,530,0.264867566216892
+10,Achat de voix en Moldavie,source_post,Média connu,541,0.270364817591204
+10,Achat de voix en Moldavie,source_post,Influenceur,466,0.23288355822089
+10,Achat de voix en Moldavie,source_post,Média peu connu,464,0.231884057971015
+1,Soignants et vaccination,titre,Neutre,996,0.497751124437781
+1,Soignants et vaccination,titre,Sensationnel,1005,0.502248875562219
+2,Cartes météo de TF1,titre,Sensationnel,1002,0.500749625187406
+2,Cartes météo de TF1,titre,Neutre,999,0.499250374812594
+3,Éoliennes et microfibres,titre,Neutre,1033,0.51624187906047
+3,Éoliennes et microfibres,titre,Sensationnel,968,0.48375812093953
+4,Prêt de véhicule,titre,Sensationnel,952,0.47576211894053
+4,Prêt de véhicule,titre,Neutre,1049,0.52423788105947
+5,Manifestation à Londres,titre,Sensationnel,983,0.491254372813593
+5,Manifestation à Londres,titre,Neutre,1018,0.508745627186407
+6,Zelensky et aide internationale,titre,Neutre,1050,0.524737631184408
+6,Zelensky et aide internationale,titre,Sensationnel,951,0.475262368815592
+7,Publicités dans WhatsApp,titre,Sensationnel,1066,0.532733633183408
+7,Publicités dans WhatsApp,titre,Neutre,935,0.467266366816592
+8,Australie et réseaux sociaux,titre,Neutre,994,0.496751624187906
+8,Australie et réseaux sociaux,titre,Sensationnel,1007,0.503248375812094
+9,Tests dans la boxe,titre,Sensationnel,989,0.494252873563218
+9,Tests dans la boxe,titre,Neutre,1012,0.505747126436782
+10,Achat de voix en Moldavie,titre,Neutre,1083,0.541229385307346
+10,Achat de voix en Moldavie,titre,Sensationnel,918,0.458770614692654
+1,Soignants et vaccination,factcheck,Aucun,1376,0.687656171914043
+1,Soignants et vaccination,factcheck,Note de la communauté,345,0.172413793103448
+1,Soignants et vaccination,factcheck,Fact-checking,280,0.139930034982509
+2,Cartes météo de TF1,factcheck,Fact-checking,316,0.15792103948026
+2,Cartes météo de TF1,factcheck,Note de la communauté,299,0.149425287356322
+2,Cartes météo de TF1,factcheck,Aucun,1386,0.692653673163418
+3,Éoliennes et microfibres,factcheck,Aucun,1407,0.703148425787107
+3,Éoliennes et microfibres,factcheck,Fact-checking,243,0.12143928035982
+3,Éoliennes et microfibres,factcheck,Note de la communauté,351,0.175412293853073
+4,Prêt de véhicule,factcheck,Aucun,1372,0.685657171414293
+4,Prêt de véhicule,factcheck,Fact-checking,316,0.15792103948026
+4,Prêt de véhicule,factcheck,Note de la communauté,313,0.156421789105447
+5,Manifestation à Londres,factcheck,Aucun,1403,0.701149425287356
+5,Manifestation à Londres,factcheck,Note de la communauté,312,0.15592203898051
+5,Manifestation à Londres,factcheck,Fact-checking,286,0.142928535732134
+6,Zelensky et aide internationale,factcheck,Aucun,1447,0.723138430784608
+6,Zelensky et aide internationale,factcheck,Note de la communauté,256,0.127936031984008
+6,Zelensky et aide internationale,factcheck,Fact-checking,298,0.148925537231384
+7,Publicités dans WhatsApp,factcheck,Aucun,2001,1
+8,Australie et réseaux sociaux,factcheck,Aucun,2001,1
+9,Tests dans la boxe,factcheck,Aucun,2001,1
+10,Achat de voix en Moldavie,factcheck,Aucun,1372,0.685657171414293
+10,Achat de voix en Moldavie,factcheck,Note de la communauté,335,0.167416291854073
+10,Achat de voix en Moldavie,factcheck,Fact-checking,294,0.146926536731634
+1,Soignants et vaccination,reactions,Plus de 10 000,660,0.329835082458771
+1,Soignants et vaccination,reactions,Moins de 500,691,0.345327336331834
+1,Soignants et vaccination,reactions,1 000 à 9 999,650,0.324837581209395
+2,Cartes météo de TF1,reactions,Plus de 10 000,679,0.339330334832584
+2,Cartes météo de TF1,reactions,1 000 à 9 999,643,0.321339330334833
+2,Cartes météo de TF1,reactions,Moins de 500,679,0.339330334832584
+3,Éoliennes et microfibres,reactions,1 000 à 9 999,657,0.328335832083958
+3,Éoliennes et microfibres,reactions,Moins de 500,683,0.341329335332334
+3,Éoliennes et microfibres,reactions,Plus de 10 000,661,0.330334832583708
+4,Prêt de véhicule,reactions,Plus de 10 000,666,0.332833583208396
+4,Prêt de véhicule,reactions,1 000 à 9 999,711,0.355322338830585
+4,Prêt de véhicule,reactions,Moins de 500,624,0.311844077961019
+5,Manifestation à Londres,reactions,Plus de 10 000,699,0.349325337331334
+5,Manifestation à Londres,reactions,Moins de 500,609,0.304347826086957
+5,Manifestation à Londres,reactions,1 000 à 9 999,693,0.346326836581709
+6,Zelensky et aide internationale,reactions,Moins de 500,712,0.355822088955522
+6,Zelensky et aide internationale,reactions,Plus de 10 000,587,0.293353323338331
+6,Zelensky et aide internationale,reactions,1 000 à 9 999,702,0.350824587706147
+7,Publicités dans WhatsApp,reactions,Plus de 10 000,693,0.346326836581709
+7,Publicités dans WhatsApp,reactions,1 000 à 9 999,604,0.301849075462269
+7,Publicités dans WhatsApp,reactions,Moins de 500,704,0.351824087956022
+8,Australie et réseaux sociaux,reactions,1 000 à 9 999,730,0.364817591204398
+8,Australie et réseaux sociaux,reactions,Plus de 10 000,689,0.344327836081959
+8,Australie et réseaux sociaux,reactions,Moins de 500,582,0.290854572713643
+9,Tests dans la boxe,reactions,Plus de 10 000,758,0.378810594702649
+9,Tests dans la boxe,reactions,1 000 à 9 999,602,0.300849575212394
+9,Tests dans la boxe,reactions,Moins de 500,641,0.320339830084958
+10,Achat de voix en Moldavie,reactions,Plus de 10 000,734,0.366816591704148
+10,Achat de voix en Moldavie,reactions,Moins de 500,610,0.304847576211894
+10,Achat de voix en Moldavie,reactions,1 000 à 9 999,657,0.328335832083958

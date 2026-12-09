@@ -1,0 +1,13 @@
+﻿reponse_capable_de_detecter,mesure,n_repondants,part_population_pct,valeur,ic_bas,ic_haut
+"Non, pas du tout",Acceptation des publications fausses (%),102,4.9,38,32.1,44
+"Non, plutôt pas",Acceptation des publications fausses (%),709,34.9,41.8,40,43.7
+"Oui, plutôt",Acceptation des publications fausses (%),1065,53.6,42.7,41,44.4
+"Oui, tout à fait",Acceptation des publications fausses (%),125,6.7,47.3,41.3,53.4
+"Non, pas du tout",Acceptation des publications vraies (%),102,4.9,47.4,40.2,54.6
+"Non, plutôt pas",Acceptation des publications vraies (%),709,34.9,64.4,62.2,66.7
+"Oui, plutôt",Acceptation des publications vraies (%),1065,53.6,70.2,68.5,72
+"Oui, tout à fait",Acceptation des publications vraies (%),125,6.7,74.7,69,80.4
+"Non, pas du tout",Discernement (points),102,4.9,9.4,4.8,13.9
+"Non, plutôt pas",Discernement (points),709,34.9,22.6,20.2,25.1
+"Oui, plutôt",Discernement (points),1065,53.6,27.5,25.4,29.6
+"Oui, tout à fait",Discernement (points),125,6.7,27.4,20.9,33.9

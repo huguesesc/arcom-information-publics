@@ -1,0 +1,150 @@
+# Check numbers quoted in FINDINGS.md against the exact table cell they come from (targeted), then a loose pass.
+source("analysis/R/00_setup.R")
+T_ <- function(f) fread(file.path(TAB, paste0(f, ".csv")))
+res <- list()
+ck <- function(expected, value, what) {
+  d <- nchar(sub("^[^.]*\\.?", "", as.character(expected)))
+  res[[length(res) + 1]] <<- data.table(element = what, attendu = expected, calcule = value, ok = abs(round(value, d) - expected) < 1e-9)
+}
+ck3 <- function(e, lo, hi, row, what, s = 1, cols = c("estimate", "lo", "hi")) {
+  ck(e, s * row[[cols[1]]], what); if (!is.na(lo)) ck(lo, s * row[[cols[2]]], paste(what, "IC bas")); if (!is.na(hi)) ck(hi, s * row[[cols[3]]], paste(what, "IC haut")) }
+
+# Basic numbers (02)
+h <- T_("02_headline")
+ck3(42.5, 41.2, 43.7, h[var == "acc_faux"], "Faux acceptés", 100); ck3(67.4, 66.0, 68.8, h[var == "acc_vrai"], "Vrais acceptés", 100)
+ck3(24.9, 23.4, 26.4, h[var == "discernement"], "Discernement", 100)
+st <- T_("02_acceptance_by_statement"); ck(65.2, 100 * st[item == 5, accept], "Londres"); ck(18.6, 100 * st[item == 4, accept], "Prêt véhicule")
+# H1 (03)
+sh <- T_("03_shapley_r2")[startsWith(version, "Principal")]
+for (g in list(c(7.1, "Affirmation"), c(4.4, "Attitudes"), c(1.4, "Habitudes"), c(0.6, "Profil"))) ck(as.numeric(g[1]), 100 * sh[startsWith(groupe, g[2]), shapley_r2], paste("Shapley", g[2]))
+ck(13.5, 100 * sh$r2_total[1], "Shapley total")
+mm <- T_("03_mixed_variance_components")
+ck(20, 100 * mm[modele == "Linéaire, sans covariables" & startsWith(grp, "Personne"), share], "Part personne (linéaire)")
+ck(8, 100 * mm[modele == "Linéaire, sans covariables" & grp == "Affirmation", share], "Part affirmation (linéaire)")
+ck(27, 100 * mm[modele == "Logit, sans covariables" & startsWith(grp, "Personne"), share], "Part personne (logit)")
+ck(11, 100 * mm[modele == "Logit, sans covariables" & grp == "Affirmation", share], "Part affirmation (logit)")
+ck(31, 100 * T_("03_person_variance_explained")[[1]], "Variance personne expliquée")
+# Group profiles (02)
+g <- T_("02_profiles_by_group")
+pg <- function(v, grp, m) list(estimate = 100 * g[variable == v & groupe == grp & mesure == m, estimate])
+ck3(42.2, 38.3, 46.2, g[variable == "Âge" & groupe == "15–24 ans" & mesure == "acc_faux"], "15–24 faux", 100)
+ck3(47.5, 43.5, 51.4, g[variable == "Âge" & groupe == "25–34 ans" & mesure == "acc_faux"], "25–34 faux", 100)
+ck(43.7, pg("Âge", "35–44 ans", "acc_faux")$estimate, "35–44 faux"); ck(41.5, pg("Âge", "45–59 ans", "acc_faux")$estimate, "45–59 faux")
+ck(40.8, pg("Âge", "60 ans et plus", "acc_faux")$estimate, "60+ faux")
+ck(25.6, pg("Âge", "15–24 ans", "discernement")$estimate, "15–24 disc"); ck(22.8, pg("Âge", "25–34 ans", "discernement")$estimate, "25–34 disc")
+ck(221, g[variable == "Âge" & groupe == "15–24 ans" & mesure == "acc_faux", n], "n 15–24")
+ck(56.1, pg("Source d'info préférée", "Vidéo en ligne / IA", "acc_faux")$estimate, "Vidéo/IA faux")
+ck(100, g[variable == "Source d'info préférée" & groupe == "Vidéo en ligne / IA" & mesure == "acc_faux", n], "n Vidéo/IA")
+ck(39.9, pg("Source d'info préférée", "Télévision", "acc_faux")$estimate, "TV faux")
+ck(46.3, pg("Exposition déclarée aux fausses infos", "Tous les jours", "acc_faux")$estimate, "Expo quotidienne faux")
+ck(37.8, pg("Exposition déclarée aux fausses infos", "Moins souvent / jamais", "acc_faux")$estimate, "Expo rare faux")
+ck(33.1, pg("Vérifie avant de partager", "Systématiquement", "discernement")$estimate, "Vérif syst disc")
+ck(21.2, pg("Vérifie avant de partager", "Jamais", "discernement")$estimate, "Vérif jamais disc")
+ck(32.7, pg("Théories du complot approuvées", "Aucune", "acc_faux")$estimate, "Complot 0 faux")
+ck(55.7, pg("Théories du complot approuvées", "Deux ou plus", "acc_faux")$estimate, "Complot 2+ faux")
+ck(13.0, pg("Théories du complot approuvées", "Deux ou plus", "discernement")$estimate, "Complot 2+ disc")
+ck(34.5, pg("Théories du complot approuvées", "Aucune", "discernement")$estimate, "Complot 0 disc")
+ck(48.2, pg("Positionnement politique", "Droite (7–10)", "acc_faux")$estimate, "Droite faux")
+ck(33.4, pg("Positionnement politique", "Gauche (0–3)", "acc_faux")$estimate, "Gauche faux")
+# H2 (04)
+a <- T_("04_h2_young_vs_25_34")
+r_ <- function(o, s) a[outcome == o & spec == s]
+ck3(5.2, -0.4, 10.9, r_("y_faux", "S1"), "H2 S1", cols = c("ecart_25_34_moins_15_24", "lo", "hi")); ck(0.07, r_("y_faux", "S1")$p, "H2 S1 p")
+ck3(5.0, -1.3, 11.3, r_("y_faux", "S2"), "H2 S2", cols = c("ecart_25_34_moins_15_24", "lo", "hi")); ck(0.12, r_("y_faux", "S2")$p, "H2 S2 p")
+ck3(4.2, -1.4, 9.8, r_("y_faux", "S4"), "H2 S4", cols = c("ecart_25_34_moins_15_24", "lo", "hi")); ck(0.14, r_("y_faux", "S4")$p, "H2 S4 p")
+ck3(3.5, 10.1, -3.0, r_("y_disc", "S1"), "H2 disc (signe inversé : 15–24 moins 25–34)", -1, c("ecart_25_34_moins_15_24", "lo", "hi"))
+ck(0.29, r_("y_disc", "S1")$p, "H2 disc p")
+ck(0.45, r_("y_disc", "S1")$p_age_joint, "Âge joint disc S1"); ck(0.95, r_("y_disc", "S4")$p_age_joint, "Âge joint disc S4")
+ck(0.03, r_("y_faux", "S1")$p_age_joint, "Âge joint faux S1"); ck(0.15, r_("y_faux", "S4")$p_age_joint, "Âge joint faux S4")
+he <- T_("04_gap_heterogeneity_tests")
+ck(0.64, he[startsWith(contraste, "15–24")][1, p_heterogeneite_7_fausses], "Hétérogénéité âge")
+# H3 (04 / 06)
+h3 <- T_("06_h3_s2_vs_s4_multiple_testing")
+H <- function(o, t) h3[outcome == o & term == t]
+s2 <- c("est_S2", "lo_S2", "hi_S2"); s4 <- c("est_S4", "lo_S4", "hi_S4")
+ck(20, sum(h3$q_bh_S2 < 0.05), "H3 significatifs S2"); ck(10, sum(h3$q_bh_S4 < 0.05), "H3 significatifs S4"); ck(39, nrow(h3), "H3 nb tests")
+v <- "source_prefVidéo en ligne / IA"
+ck3(17.1, 10.6, 23.6, H("y_faux", v), "Vidéo faux S2", cols = s2); ck3(12.3, 6.3, 18.4, H("y_faux", v), "Vidéo faux S4", cols = s4)
+ck3(-12.8, -20.1, -5.4, H("y_disc", v), "Vidéo disc S2", cols = s2); ck(0.002, H("y_disc", v)$q_bh_S2, "Vidéo disc q S2")
+ck3(-7.9, -15.1, -0.8, H("y_disc", v), "Vidéo disc S4", cols = s4); ck(0.09, H("y_disc", v)$q_bh_S4, "Vidéo disc q S4")
+v <- "source_prefSites, moteurs, portails"
+ck3(8.5, 4.9, 12.0, H("y_faux", v), "Sites faux S2", cols = s2); ck(6.9, H("y_faux", v)$est_S4, "Sites faux S4")
+ck(5.9, H("y_vrai", v)$est_S2, "Sites vrai S2"); ck(-2.5, H("y_disc", v)$est_S2, "Sites disc S2"); ck(0.23, H("y_disc", v)$p_S2, "Sites disc p")
+v <- "source_prefPresse"
+ck3(9.7, 4.1, 15.2, H("y_disc", v), "Presse disc S2", cols = s2); ck(0.002, H("y_disc", v)$q_bh_S2, "Presse q S2")
+ck3(8.3, 2.9, 13.7, H("y_disc", v), "Presse disc S4", cols = s4); ck(0.01, H("y_disc", v)$q_bh_S4, "Presse q S4")
+v <- "source_prefRéseaux sociaux"
+ck3(4.7, 0.3, 9.1, H("y_faux", v), "RS préf faux S2", cols = s2); ck(0.04, H("y_faux", v)$p_S2, "RS préf p"); ck(0.06, H("y_faux", v)$q_bh_S2, "RS préf q")
+ck3(3.5, -0.9, 8.0, H("y_faux", v), "RS préf faux S4", cols = s4)
+ck3(5.8, 3.2, 8.4, H("y_faux", "rs_daily"), "RS quotidien S2", cols = s2); ck3(2.1, -0.4, 4.5, H("y_faux", "rs_daily"), "RS quotidien S4", cols = s4)
+ck(0.22, H("y_faux", "rs_daily")$q_bh_S4, "RS quotidien q S4")
+v <- "expositionTous les jours"
+ck3(7.8, 4.7, 11.0, H("y_faux", v), "Expo quot. S2", cols = s2); ck3(3.0, 0.0, 6.1, H("y_faux", v), "Expo quot. S4", cols = s4)
+ck(0.13, H("y_faux", v)$q_bh_S4, "Expo quot. q S4"); ck(7.1, H("y_vrai", v)$est_S2, "Expo quot. vrai S2")
+ck(-0.7, H("y_disc", v)$est_S2, "Expo quot. disc S2"); ck(0.71, H("y_disc", v)$p_S2, "Expo quot. disc p")
+v <- "verificationSystématiquement"
+ck3(9.8, 5.2, 14.4, H("y_disc", v), "Vérif disc S2", cols = s2); ck3(8.5, 4.0, 13.1, H("y_disc", v), "Vérif disc S4", cols = s4)
+ck(0.002, H("y_disc", v)$q_bh_S4, "Vérif disc q S4"); ck3(12.4, 8.0, 16.7, H("y_vrai", v), "Vérif vrai S2", cols = s2)
+ck3(2.6, -1.3, 6.5, H("y_faux", v), "Vérif faux S2", cols = s2); ck(0.19, H("y_faux", v)$p_S2, "Vérif faux p S2")
+ck(0.8, H("y_faux", v)$est_S4, "Vérif faux S4"); ck(0.64, H("y_faux", v)$p_S4, "Vérif faux p S4")
+# Experiment (05 / 06)
+e <- T_("05_effects")[echantillon == "Fausses (7)" & spec == "EF publication"]
+ck3(-3.7, -6.3, -1.2, e[term == "fc"], "Bandeau"); ck(0.004, e[term == "fc", p], "Bandeau p")
+ck3(1.1, -1.3, 3.6, e[term == "cn"], "Note"); ck(0.36, e[term == "cn", p], "Note p")
+for (x in list(c(-0.7, "sens"), c(0.2, "infl"), c(-1.3, "img"), c(0.9, "vid"), c(-0.5, "r1k"), c(-0.8, "r10k"))) ck(as.numeric(x[1]), e[term == x[2], estimate], x[2])
+ck(0.19, min(e[!term %in% c("fc", "cn"), p]), "p minimal (sans effet)")
+m <- T_("05_mde")
+for (x in list(c(3.5, "cn"), c(2.3, "sens"), c(2.3, "infl"), c(2.8, "img"), c(2.8, "vid"), c(2.9, "r1k"), c(2.8, "r10k"))) ck(as.numeric(x[1]), m[term == x[2], effet_minimal_detectable], paste("MDE", x[2]))
+rb <- T_("06_robustness_experiment")[term == "fc"]
+ck(-3.4, rb[variante == "Non pondéré", estimate], "Bandeau non pondéré"); ck(-3.8, rb[startsWith(variante, "Logit"), estimate], "Bandeau logit")
+ck(-2.6, rb[variante == "EF répondant en plus", estimate], "Bandeau intra-personne"); ck(0.04, rb[variante == "EF répondant en plus", p], "Bandeau intra p")
+fn <- T_("05_factcheck_vs_note"); ck(-4.9, fn$difference, "Bandeau - note"); ck(0.003, fn$p, "Bandeau - note p")
+lb <- T_("05_label_effect_by_statement")[short == "Prêt de véhicule" & label == "Note de la communauté"]
+ck3(8.2, 2.8, 13.7, lb, "Note prêt véhicule"); ck(0.003, lb$p, "Note prêt p"); ck(0.036, lb$q_bh, "Note prêt q")
+ck(0.035, lb$p_heterogeneite_entre_publications, "Hétérogénéité note")
+t10 <- T_("05_effects")[echantillon == "Vraie n°10 (Moldavie)" & term == "fc"]
+ck3(-3.5, -10.0, 2.9, t10, "Bandeau vrai n°10"); ck(0.28, t10$p, "Bandeau vrai n°10 p")
+di <- T_("05_discernment_difference")[startsWith(traitement, "Bandeau")]; ck(0.1, di$effet_vrai_moins_faux, "Bandeau vrai-faux"); ck(0.97, di$p, "p")
+ck(0.008, T_("05_balance")[startsWith(traitement, "Titre"), p_joint], "Équilibre titre")
+ck(0.40, min(T_("05_heterogeneity_tests")[traitement == "fc", p_bh]), "Hétérogénéité bandeau (p corrigé min)")
+# Other angles (04 / 07)
+co <- T_("04_respondent_coefficients")[spec == "S4"]
+ck3(20.2, 17.3, 23.1, co[outcome == "y_faux" & term == "complotDeux ou plus"], "Complot S4"); ck(3.0, co[outcome == "y_vrai" & term == "complotDeux ou plus", estimate], "Complot vrai")
+ck3(8.8, 5.5, 12.1, co[outcome == "y_faux" & term == "positionDroite (7–10)"], "Droite S4")
+ck3(5.2, 1.4, 9.1, co[outcome == "y_disc" & term == "etudesSupérieur"], "Études disc"); ck(-2.5, co[outcome == "y_faux" & term == "etudesSupérieur", estimate], "Études faux")
+gs <- T_("04_gap_by_statement")
+G <- function(c_, s_) gs[startsWith(contraste, c_) & short == s_, ecart]
+ck(38.4, G("2+", "Zelensky et aide internationale"), "Complot Zelensky"); ck(28.3, G("2+", "Soignants et vaccination"), "Complot vaccination")
+ck(27.4, G("2+", "Éoliennes et microfibres"), "Complot éoliennes")
+ck(8.5, G("Droite", "Publicités dans WhatsApp"), "Droite WhatsApp"); ck(11.8, G("Droite", "Prêt de véhicule"), "Droite prêt")
+HE <- function(c_, d_) he[startsWith(contraste, c_) & startsWith(definition_politisees, d_)]
+ck3(7.8, 4.6, 11.0, HE("2+", "Principale"), "Complot politisé (4)", cols = c("supplement_affirmations_politisees", "lo_suppl", "hi_suppl"))
+ck3(12.8, 9.2, 16.4, HE("2+", "Sensibilité"), "Complot politisé (5)", cols = c("supplement_affirmations_politisees", "lo_suppl", "hi_suppl"))
+ck3(3.2, -0.8, 7.3, HE("Droite", "Principale"), "Droite politisé (4)", cols = c("supplement_affirmations_politisees", "lo_suppl", "hi_suppl"))
+ck(0.12, HE("Droite", "Principale")$p_suppl, "p")
+ck3(6.1, 1.6, 10.6, HE("Droite", "Sensibilité"), "Droite politisé (5)", cols = c("supplement_affirmations_politisees", "lo_suppl", "hi_suppl"))
+ck(0.008, HE("Droite", "Sensibilité")$p_suppl, "p"); ck(0.13, HE("Droite", "Principale")$p_heterogeneite_7_fausses, "Droite hétérogénéité")
+sa <- T_("07_self_assessment_vs_performance")
+ck(60, 100 * sum(unique(sa[startsWith(groupe, "Oui"), .(groupe, part)])$part), "Se disent capables")
+ck3(47.3, 41.3, 53.4, sa[groupe == "Oui, tout à fait" & mesure == "acc_faux"], "Tout à fait faux", 100)
+st_ <- T_("07_self_assessment_test")[outcome == "y_faux"]; ck(2.2, st_$ecart_se_dit_capable, "Capable faux"); ck(0.09, st_$p, "p")
+ct <- T_("07_certainty_test"); ck(0.3, ct$ecart_certitude_correct_moins_errone, "Certitude"); ck(0.70, ct$p, "Certitude p")
+sv <- T_("07_already_seen_effect")[startsWith(modele, "EF publication +")]
+ck3(41.4, 39.1, 43.7, sv[publications == "Fausses"], "Déjà vu faux"); ck(35.4, sv[publications == "Vraies", estimate], "Déjà vu vrai")
+sb <- T_("07_already_seen_by_statement")[item == 5]; ck(88.5, 100 * sb$accept_si_vu, "Londres vu"); ck(48.0, 100 * sb$accept_si_pas_vu, "Londres pas vu")
+ck(11, 100 * T_("06_alternative_outcome_means")$acc_faux_strict, "Stricte")
+
+CK <- rbindlist(res)
+write_tab(CK, "09_findings_targeted_check")
+cat("Targeted checks:", nrow(CK), "| ok:", sum(CK$ok), "\n")
+if (any(!CK$ok)) { print(CK[ok == FALSE]); stop("FINDINGS.md numbers do not match their source table") }
+
+# Loose pass: every decimal number in FINDINGS.md exists somewhere in the tables (catches typos only; weak by design).
+txt <- gsub("−", "-", paste(readLines(file.path(ROOT, "analysis/FINDINGS.md"), encoding = "UTF-8"), collapse = "\n"))
+nums <- unique(regmatches(txt, gregexpr("[0-9]+\\.[0-9]+", txt))[[1]])
+files <- c(list.files(TAB, "\\.csv$", full.names = TRUE), list.files(file.path(OUT, "appendix"), "\\.csv$", full.names = TRUE))
+vals <- unlist(lapply(files, function(f) { d <- fread(f); unlist(d[, .SD, .SDcols = is.numeric]) }), use.names = FALSE)
+vals <- abs(c(vals, 100 * vals)); vals <- vals[is.finite(vals)]
+loose <- sapply(nums, function(s) any(abs(round(vals, nchar(sub(".*\\.", "", s))) - as.numeric(s)) < 1e-9))
+cat("Loose pass:", length(nums), "decimal numbers,", sum(loose), "found somewhere in the tables\n")
+if (!all(loose)) { print(nums[!loose]); stop("Numbers in FINDINGS.md not found in any table") }
