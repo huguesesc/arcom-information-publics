@@ -8,7 +8,7 @@ import pandas as pd
 from data import AGES, CHANNELS, PLATFORMS, estimate
 from hover import metadata, channel_metadata
 import judgments_data as jd
-from formats import FORMATS, preference_table, distribution
+from formats import FORMATS, LENGTHS, preference_table, distribution
 
 TREND_CHANNELS = ['Télévision', 'Radio / podcasts', 'Presse']
 DAILY_CHANNELS = ['Télévision', 'Réseaux sociaux', 'Plateformes vidéo', 'Moteurs de recherche',
@@ -25,6 +25,54 @@ MEASURES = {
 }
 CORRECT_FALSE_SHARE = 'Fausses publications jugées fausses'
 BANNER = {1: 'Bandeau de vérification', 2: 'Note de la communauté', 3: 'Sans étiquette'}
+
+
+ALL_AGES = 'Tous âges'
+
+
+def select_age(frame, age):
+    return frame if age == ALL_AGES else frame[frame.age == age]
+
+
+def _sorted(table):
+    """Plus grande barre en haut ; les pourcentages masqués (n < 50) en bas."""
+    return table.sort_values('percent', ascending=False, na_position='last', kind='stable').reset_index(drop=True)
+
+
+def daily_channels(frame, year):
+    """Canaux utilisés chaque jour pour s’informer, pour le public choisi (barres simples)."""
+    rows = [dict(row=channel, **estimate(frame, f'channel_{i}', [1, 2]))
+            for i, channel in enumerate(CHANNELS, 1) if f'channel_{i}' in frame]
+    return _sorted(channel_metadata(pd.DataFrame(rows).rename(columns={'row': 'channel'}), year)).rename(columns={'channel': 'row'})
+
+
+def preferred_channels(frame):
+    """Canal préféré pour s’informer (terrain 2025 seulement)."""
+    rows = [dict(row=c, **estimate(frame, 'preferred', [i])) for i, c in enumerate(CHANNELS, 1)]
+    return _sorted(metadata(pd.DataFrame(rows), 'preferred', '2025', 'NEWS1BIS_R1_*'))
+
+
+def platforms_daily(frame):
+    """Réseaux et plateformes utilisés chaque jour, usage général (terrain 2025 seulement)."""
+    rows = [dict(row=p, **estimate(frame, f'platform_{i}', [5, 6])) for i, p in enumerate(PLATFORMS, 1)]
+    return _sorted(metadata(pd.DataFrame(rows), 'platforms', '2025',
+                            [f'RSINFO_1_LR_R6_{i}_*' for i in range(1, len(rows) + 1)]))
+
+
+def formats_preferred(frame):
+    """Format privilégié pour s’informer (terrain 2023 seulement), une barre par format."""
+    t = preference_table(frame).rename(columns={'channel': 'row'})
+    return _sorted(metadata(t, 'formats', '2023', 'FORMAT_R_1–4'))
+
+
+def video_length(frame):
+    """Durée préférée pour une vidéo d’information (terrain 2023), parmi ceux qui privilégient la vidéo."""
+    return distribution(frame, 'length_3', LENGTHS, 'vidéo')
+
+
+def youtube_length_one(frame):
+    """Durée préférée pour s’informer sur YouTube (terrain 2025)."""
+    return distribution(frame, 'youtube_length', LENGTHS, 'YouTube')
 
 
 def trend(frames):
@@ -143,8 +191,8 @@ def banner_pooled(full):
     return metadata(t, 'banner', 'misinformation', 'CRED_1–6 × FACTCHECKING_1–6')
 
 
-def banner_by_post(full):
+def banner_by_post(full, labels=tuple(BANNER.values())):
     long = banner_long(full)
     rows = [dict(row=claim, series=label, **_rate(long[(long.claim == claim) & (long.label == label)]))
-            for claim in jd.SHORT_ITEMS[:6] for label in BANNER.values()]
+            for claim in jd.SHORT_ITEMS[:6] for label in labels]
     return metadata(pd.DataFrame(rows), 'banner', 'misinformation', 'CRED_i × FACTCHECKING_i')

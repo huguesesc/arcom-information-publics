@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 """Version note (dashboard/app_note.py) : 3 rubriques descriptives, aucune économétrie."""
 import numpy as np
 import pandas as pd
@@ -83,8 +85,6 @@ def main():
         assert len(app.sidebar.selectbox) == 0, 'aucun filtre latéral attendu'
         seen[page] = t
     t1, t2, t3 = (seen[p] for p in PAGES)
-    for needle in ['65,8 %', '42,6 %', '70,3 %', '42,5 %', '65,9 % → 63,2 %', '45,7 % → 42,6 %', '133 personnes']:
-        assert needle in t1, ('rubrique 1', needle)
     for needle in ['70,2 %', '25,0 %', '34,3 %', '57,5 %', '67,4 %', '34,8 % à 81,4 %', '82,5 %', '66,5 %', 'n=2001']:
         assert needle in t2, ('rubrique 2', needle)
     for needle in ['38,9 %', '43,2 %', '6 publication(s) sur 6', '31,5 %', '17,4 %', '23,3 %', '29,2 %', '58,9 %', '38,6 %', '42,7 %', '56,7 %', 'podcasts']:
@@ -94,7 +94,116 @@ def main():
     full_app = AppTest.from_file(str(HERE / 'app.py'), default_timeout=180).run()
     assert not full_app.exception, str(full_app.exception)
     assert '5 · Formats' in list(full_app.radio[0].options), list(full_app.radio[0].options)
+    page1_and_page3_filters()
+    stale_cache_is_rebuilt()
+    cloud_style_load()
     print('test_app_note OK')
+
+
+def charts(app):
+    import json
+    out = []
+    for c in app.get('plotly_chart'):
+        spec = json.loads(c.proto.spec)
+        out.append([(t.get('type'), t.get('orientation')) for t in spec['data']])
+    return out
+
+
+def page1_and_page3_filters():
+    # Rubrique 1 : barres horizontales simples + filtres âge et année
+    for year in ['2025', '2023']:
+        for age in ['Tous âges', '15–24 ans', '25–34 ans', '35 ans et plus']:
+            app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+            app.selectbox(key='m_year').set_value(year)
+            app.selectbox(key='m_age').set_value(age)
+            app.run()
+            assert not app.exception, (year, age, str(app.exception))
+            kinds = charts(app)
+            assert kinds and all(t == 'bar' and o == 'h' for chart in kinds for t, o in chart), (year, age, kinds)
+            assert len(kinds) == (3 if year == '2025' else 1), (year, age, len(kinds))
+            t = texts(app)
+            assert f'terrain {year}' in t
+    app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+    assert app.selectbox(key='m_age').value == '15–24 ans', 'âge par défaut : 15–24 ans'
+    t = texts(app)
+    for needle in ['65,8 %', '42,6 %', '42,5 %', '45,7 % → 42,6 %', '75,4 %']:
+        assert needle in t, ('rubrique 1 par défaut', needle)
+    # les barres sont triées, la plus grande en haut
+    daily = nt.daily_channels(pd.DataFrame(load_snapshot()['waves']['2025']), '2025')
+    assert daily.percent.is_monotonic_decreasing
+
+    # Rubrique 3 : filtres d’étiquette et d’âge, barres horizontales
+    for labels in [['Bandeau de vérification', 'Sans étiquette'], ['Note de la communauté'], []]:
+        app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+        app.radio[0].set_value(PAGES[2]).run()
+        app.multiselect(key='r_labels').set_value(labels).run()
+        assert not app.exception, (labels, str(app.exception))
+    for age in ['Tous âges', '15–24 ans', '35 ans et plus']:
+        app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+        app.radio[0].set_value(PAGES[2]).run()
+        app.selectbox(key='r_age').set_value(age).run()
+        assert not app.exception, (age, str(app.exception))
+        kinds = charts(app)
+        assert all(t == 'bar' and o == 'h' for chart in kinds for t, o in chart), (age, kinds)
+
+
+def stale_cache_is_rebuilt():
+    """Un cache local ancien (sans FC_1..6) ne doit pas faire planter la rubrique 3."""
+    backup = jd.CACHE.read_bytes()
+    try:
+        payload = json.loads(backup)
+        for r in payload['records']:
+            for i in range(1, 11):
+                r.pop(f'FC_{i}', None)
+        jd.CACHE.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+        app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=300).run()
+        app.radio[0].set_value(PAGES[2]).run()
+        assert not app.exception, str(app.exception)
+        t = texts(app)
+        assert '38,9 %' in t and 'n’a pas pu être calculée' not in t, t[:300]
+    finally:
+        jd.CACHE.write_bytes(backup)
+
+
+def cloud_style_load():
+    """Charge les données comme Streamlit Cloud : clone propre, aucun cache, bootstrap officiel."""
+    import shutil, subprocess, sys, tempfile
+    root = Path(__file__).resolve().parents[1]
+    with tempfile.TemporaryDirectory(prefix='arcom-cloud-') as tmp:
+        clone = Path(tmp) / 'repo'
+        subprocess.run(['git', 'clone', '-q', str(root), str(clone)], check=True)
+        # Copier les fichiers de travail (modifications non encore validées comprises), sans les caches.
+        shutil.copytree(root, clone, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('.git', '.venv', 'data', '__pycache__', '*.pyc'))
+        assert not (clone / 'dashboard' / 'data').exists(), 'le clone ne doit contenir aucun cache'
+        code = r'''
+import sys, json
+sys.path.insert(0, 'dashboard'); sys.path.insert(0, 'scripts')
+import pandas as pd
+from bootstrap import prepare_local_data
+prepare_local_data()
+import judgments_data as jd
+import note_tables as nt
+snap = jd.load_snapshot()
+missing = jd.missing_columns(snap)
+assert not missing, ('colonnes absentes après le chargement cloud', missing)
+full = pd.DataFrame(snap['records'])
+pooled = nt.banner_pooled(full).set_index('row')
+assert round(pooled.percent['Bandeau de vérification'], 1) == 38.9
+assert round(pooled.percent['Sans étiquette'], 1) == 43.2
+# Cache ancien / incomplet : jugements CRED_* absents mais FC_* présents et signature identique
+payload = json.loads(jd.CACHE.read_text(encoding='utf-8'))
+for r in payload['records']:
+    for k in [k for k in r if k.startswith('CRED_')]:
+        del r[k]
+jd.CACHE.write_text(json.dumps(payload, ensure_ascii=False), encoding='utf-8')
+snap = jd.load_snapshot()
+assert not jd.missing_columns(snap), ('cache incomplet non reconstruit', jd.missing_columns(snap))
+print('cloud-style load OK')
+'''
+        res = subprocess.run([sys.executable, '-c', code], cwd=clone, capture_output=True, text=True, timeout=600)
+        assert res.returncode == 0, res.stdout[-1500:] + res.stderr[-2500:]
+        assert 'cloud-style load OK' in res.stdout
 
 
 if __name__ == '__main__':

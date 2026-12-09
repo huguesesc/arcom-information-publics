@@ -109,10 +109,28 @@ def rebuild(cache=CACHE):
     return payload
 
 
+# Colonnes que le cache doit contenir. Un cache écrit par une ancienne version du code
+# (ou incomplet) est reconstruit depuis le fichier officiel, même si sa signature correspond.
+REQUIRED_COLUMNS = (['FAKE3B'] + [f'CRED_{i}' for i in range(1, 11)] + [f'DEG_{i}' for i in range(1, 11)]
+                    + [f'FC_{i}' for i in range(1, 11)])
+
+
+def missing_columns(payload):
+    records = payload.get('records') or []
+    if not records:
+        return list(REQUIRED_COLUMNS)
+    first = records[0]
+    return [c for c in REQUIRED_COLUMNS if c not in first]
+
+
 def load_snapshot(force=False):
     if not force and CACHE.exists():
-        payload=json.loads(CACHE.read_text(encoding='utf-8'))
-        if payload.get('schema_version')==1 and payload['signature']==signature() and 'FAKE3B' in payload['records'][0] and 'FC_1' in payload['records'][0]:
+        try:
+            payload=json.loads(CACHE.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            payload=None
+        if (isinstance(payload, dict) and payload.get('schema_version')==1 and payload.get('signature')==signature()
+                and not missing_columns(payload)):
             return payload
     return rebuild()
 
