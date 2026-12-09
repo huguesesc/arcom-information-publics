@@ -5,10 +5,12 @@ The existing folders were preserved. No survey files or historical analytical ou
 ## Version-controlled in the initial repository
 
 - All dashboard Python modules, current theme, tests and methodology documents.
+- [Dashboard design inventory](dashboard/DESIGN_INVENTORY.md): current colours, typography and hover information; proposals for collective review.
 - Root onboarding, acquisition manifest/downloader, pinned dashboard requirements and Windows launchers.
 - Project handoff and `PROJECT_SCOPE_DECISION.md` (proposed scope, not approved).
 - Existing research scripts, narrative reports and aggregate tables/figures under `analysis_misinformation/outputs/`. These include exploratory/unstable comparisons: tracking them preserves evidence, not endorsement. Consult the scope document before using a result.
-- Decoded variable dictionary CSV (metadata, no respondent rows), acquisition metadata/manifests, and roadmap PDF/TeX.
+- Decoded variable dictionary CSV (metadata, no respondent rows), acquisition metadata/manifests, and roadmap PDF/TeX (`visuals/roadmap_sessions_3_6.pdf`, `visuals/roadmap_sessions_3_6.tex`).
+- Planning PDF next to that roadmap: `visuals/project_management_roadmap_backlog_sessions_3_6.pdf` (nine-page project-management deck for sessions 3–6).
 
 ## Acquired or regenerated on each computer
 
