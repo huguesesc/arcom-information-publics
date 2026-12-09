@@ -8,6 +8,55 @@ from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVE
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
+import statement_nav as sn
+
+
+def _item_label(item):
+    return jd.SHORT_ITEMS[item - 1]
+
+
+def _bind_statement(nav, kind, items):
+    chosen, memory = sn.prepare_selection(
+        nav, kind, items,
+        st.session_state.get('j_read_item'),
+        sn.points_from_state(st.session_state.get('j_items_click')),
+        st.session_state.get('j_statement_click'))
+    st.session_state['j_read_item'] = chosen
+    st.session_state['j_statement_click'] = memory
+
+
+def _statement_reader(selected, labels):
+    st.markdown('**' + jd.SHORT_ITEMS[selected - 1] + '**')
+    st.markdown(sn.wording_line(selected, labels))
+    st.caption(sn.status_line(selected))
+
+
+def _statement_select(items, labels):
+    selected = st.selectbox('Lire une affirmation testée', items,
+                            format_func=_item_label, key='j_read_item')
+    _statement_reader(selected, labels)
+    return selected
+
+
+def _statement_chart(table, nav, selected):
+    click = nav == sn.NAV_CLICK
+    fig = sn.diverging_figure(
+        table,
+        selected=None if nav == sn.NAV_CURRENT else selected,
+        grouped=nav == sn.NAV_ALL,
+        point_ids=click)
+    if click:
+        st.plotly_chart(fig, key='j_items_click', width='stretch', config={'displayModeBar': False},
+                        on_select='rerun', selection_mode='points')
+        st.caption('Prototype — cliquez une barre pour choisir la publication. '
+                   'La liste reste utilisable au clavier.')
+    else:
+        st.plotly_chart(fig, key='j_items', width='stretch', config={'displayModeBar': False})
+    st.caption(sn.AXIS_CAPTION)
+    if nav != sn.NAV_CURRENT:
+        st.caption('Prototype — la publication sélectionnée est entourée ; les autres sont atténuées.')
+    if nav == sn.NAV_ALL:
+        st.caption('Prototype — dix publications sur un graphique : Fausses (7), puis Vraies (3).')
 from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
                        render_sentence, sidebar_control)
 
@@ -93,39 +142,30 @@ def show(bars):
         st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
     with right,st.container(border=True):
         st.subheader('2. Jugements publication par publication')
-        kind=st.radio('Publications à afficher',['Fausses','Vraies'],horizontal=True,key='j_items_kind')
-        items=list(range(1,8)) if kind=='Fausses' else list(range(8,11))
-        if st.session_state.get('j_read_item') not in items:
-            st.session_state['j_read_item'] = items[0]
-        selected=st.selectbox('Lire une affirmation testée',items,
-                              format_func=lambda i:jd.SHORT_ITEMS[i-1],key='j_read_item')
-        st.markdown('**'+jd.SHORT_ITEMS[selected-1]+'**')
-        st.markdown('**Affirmation présentée :** '+snapshot['labels'][str(selected)])
-        st.caption('Statut dans l’étude : '+('FAUSSE' if selected<=7 else 'VRAIE')
-                   +'. Ces formulations décrivent le test de novembre 2025.')
-        rows=[]
-        for i in items:
-            for code,label in [(4,'Inexacte'),(3,'Plutôt inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
-                rows.append(dict(item=i,claim=jd.SHORT_ITEMS[i-1],response=label,code=code,
-                                 **estimate(f,f'CRED_{i}',[code])))
-        table=metadata(pd.DataFrame(rows), 'items', 'misinformation',
-                       [f'CRED_{r["item"]}' for r in rows])
-        fig=go.Figure()
-        for code,label in [(3,'Plutôt inexacte'),(4,'Inexacte'),(2,'Plutôt exacte'),(1,'Exacte')]:
-            sub=table[table.code==code]
-            signed=sub.percent*(-1 if code>=3 else 1)
-            fig.add_trace(go.Bar(x=signed,y=sub.claim,orientation='h',name=label,
-                marker_color=JUDGMENT[label],
-                customdata=customdata(sub),
-                hovertemplate=template('%{y}<br>%{fullData.name}')))
-        fig.update_layout(hoverlabel=HOVERLABEL, barmode='relative',height=max(280,len(items)*40+100),
-            margin=dict(l=0,r=5,t=10,b=20),xaxis=dict(range=[-100,100],tickvals=[-100,-50,0,50,100],
-            ticktext=['100 %','50 %','0','50 %','100 %']),yaxis=dict(autorange='reversed'),
-            legend=dict(orientation='h'),bargap=.35)
-        st.plotly_chart(fig,key='j_items',width='stretch',config={'displayModeBar':False})
-        base_note(table, len(full), len(f), 'items', 'misinformation', label='claim')
-        st.caption('À gauche : jugée inexacte. À droite : jugée exacte. La couleur représente le jugement déclaré, pas la vérité du post.')
-        exports.append(table.assign(view='Jugements par publication'))
+        nav=st.radio('Navigation des publications (prototype)',sn.NAV_OPTIONS,
+                     key='j_statement_nav',help=sn.PROTOTYPE_NOTE)
+        st.caption(sn.PROTOTYPE_NOTE)
+        # The kind radio only filters the chart. Hidden when all ten are already shown.
+        if nav==sn.NAV_ALL:
+            kind=st.session_state.get('j_items_kind', sn.KIND_FALSE)
+            if kind not in (sn.KIND_FALSE, sn.KIND_TRUE):
+                kind=sn.KIND_FALSE
+            chart_items=sn.ALL_ITEMS
+        else:
+            kind=st.radio('Publications à afficher',[sn.KIND_FALSE, sn.KIND_TRUE],
+                          horizontal=True, key='j_items_kind')
+            chart_items=sn.items_for_kind(kind)
+        # Export the rows on this chart: the active set, or all ten in that prototype.
+        export_table=sn.publication_table(f, chart_items)
+        chart_table=export_table
+        _bind_statement(nav,kind,chart_items)
+        # The statement (theme, wording, FAUSSE/VRAIE) always sits above the chart.
+        if nav!=sn.NAV_CURRENT:
+            st.caption(sn.COVERAGE_LINE)
+        selected=_statement_select(chart_items,snapshot['labels'])
+        _statement_chart(chart_table,nav,selected)
+        base_note(chart_table, len(full), len(f), 'items', 'misinformation', label='claim')
+        exports.append(export_table.assign(view='Jugements par publication'))
     left,right=st.columns(2,gap='large')
     with left,st.container(border=True):
         st.subheader('3. Exactitude du jugement et certitude')
