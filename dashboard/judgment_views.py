@@ -7,6 +7,9 @@ not call estimate(), reweight, or redefine acceptance.
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from hover import COLUMNS, WRAP, customdata, metadata, template
+from palette import JUDGMENT, POST_STATUS, POST_SYMBOL, HOVERLABEL, TEXT
+from textwrap import wrap
 
 DIVERGING = 'Divergent (actuel)'
 STACKED = 'Barres empilées 100 %'
@@ -18,7 +21,7 @@ PROTOTYPE_NOTE = 'Prototype — choix d’équipe en attente'
 
 # Codes and colours already used by the diverging chart in judgments.py.
 LABELS = {1: 'Exacte', 2: 'Plutôt exacte', 3: 'Plutôt inexacte', 4: 'Inexacte'}
-COLORS = {1: '#12796C', 2: '#83B5A8', 3: '#CF9E88', 4: '#A96348'}
+COLORS = {code: JUDGMENT[label] for code, label in LABELS.items()}
 # Trace order of the current relative bars: nearer the centre first on each side.
 DIVERGING_CODES = (3, 4, 2, 1)
 # Fixed left-to-right stack. Same reading direction as the diverging axis.
@@ -26,10 +29,10 @@ STACK_CODES = (4, 3, 2, 1)
 # Integer labels only. Hover keeps one decimal. Threshold is part of this prototype.
 LABEL_MIN = 8
 # Block 3 already paints correct in teal and incorrect in terracotta.
-ACCURACY_COLORS = {'Correct': '#12796C', 'Incorrect': '#A96348'}
+ACCURACY_COLORS = {'Correct': JUDGMENT['Exacte'], 'Incorrect': JUDGMENT['Inexacte']}
 # Block 1 comparison scatter: false = circle / brown, true = diamond / teal.
-FALSE_MARK = dict(color='#B06F54', size=11, symbol='circle')
-TRUE_MARK = dict(color='#12796C', size=11, symbol='diamond')
+FALSE_MARK = dict(color=POST_STATUS['Publications fausses'], size=11, symbol=POST_SYMBOL['Publications fausses'])
+TRUE_MARK = dict(color=POST_STATUS['Publications vraies'], size=11, symbol=POST_SYMBOL['Publications vraies'])
 
 READINGS = {
     DIVERGING: (
@@ -103,6 +106,8 @@ def prepare(table):
         raise ValueError(f'missing columns: {sorted(missing)}')
     out = table.copy()
     out['item'] = out['item'].astype(int)
+    if not set(COLUMNS[2:]) <= set(out.columns):
+        out = metadata(out, 'items', 'misinformation', [f'CRED_{i}' for i in out['item']])
     out['code'] = out['code'].astype(int)
     out['percent'] = pd.to_numeric(out['percent'], errors='coerce')
     out['n'] = pd.to_numeric(out['n'], errors='coerce')
@@ -167,6 +172,16 @@ def accepted_shares(table):
     return pd.DataFrame(rows)
 
 
+SOURCE_LINE = 'Enquête fausses informations · Terrain : 14–26 novembre 2025 · Pondération : POIDS'
+
+
+def derived_template(title, definition):
+    # Derived share (sum of estimated shares): value first, then the definition, wrapped like the other hovers.
+    lines = '<br>'.join(wrap(definition, width=WRAP, break_long_words=False, break_on_hyphens=False))
+    return ('<b>%{x:.1f} %</b><br>' + title + '<br>' + lines + '<br>' + SOURCE_LINE
+            + '<br>n valide non pondéré : %{customdata}<extra></extra>')
+
+
 def _segment_text(values, digits=0):
     labels = []
     for value in values:
@@ -182,7 +197,7 @@ def _mask_trace(labels, ns, x):
     return go.Scatter(
         x=[x] * len(labels), y=list(labels), mode='text',
         text=[f'base insuffisante · n={int(n)}' for n in ns],
-        textfont=dict(color='#233B35', size=12), textposition='middle center',
+        textfont=dict(color=TEXT, size=12), textposition='middle center',
         name='base insuffisante', showlegend=False, cliponaxis=False,
         customdata=[int(n) for n in ns],
         hovertemplate='%{y}<br>base insuffisante · pourcentage masqué · n=%{customdata}<extra></extra>',
@@ -211,15 +226,14 @@ def _diverging(table):
         fig.add_trace(go.Bar(
             x=signed, y=sub.claim.tolist(), orientation='h', name=LABELS[code],
             marker_color=COLORS[code],
-            customdata=list(zip(percent, sub.n.astype(int), sub.status)),
-            hovertemplate=('%{y}<br>%{fullData.name} : %{customdata[0]:.1f} %'
-                           ' · n=%{customdata[1]}<extra></extra>'),
+            customdata=customdata(sub).assign(status=sub.status.to_numpy()),
+            hovertemplate=template('%{y} · %{customdata[9]}<br>%{fullData.name}'),
         ))
     masked = prepared.drop_duplicates('item').sort_values('item')
     masked = masked[masked.masked]
     _add_mask(fig, masked.claim.tolist(), masked.n_min.tolist(), 0)
     fig.update_layout(
-        barmode='relative', height=max(280, n_items * 40 + 100),
+        hoverlabel=HOVERLABEL, barmode='relative', height=max(280, n_items * 40 + 100),
         margin=dict(l=0, r=5, t=10, b=20),
         xaxis=dict(range=[-100, 100], tickvals=[-100, -50, 0, 50, 100],
                    ticktext=['100 %', '50 %', '0', '50 %', '100 %']),
@@ -254,16 +268,15 @@ def _stacked(table):
             orientation='h', name=LABELS[code], marker_color=COLORS[code],
             text=_segment_text(sub.percent, digits=0), textposition='inside', textangle=0,
             constraintext='inside',
-            insidetextfont=dict(color='#233B35' if code in (2, 3) else 'white', size=12),
-            customdata=list(zip(sub.n.astype(int), sub.status)),
-            hovertemplate=('%{y}<br>%{fullData.name} : %{x:.1f} % · n=%{customdata[0]}'
-                           ' · %{customdata[1]}<extra></extra>'),
+            insidetextfont=dict(color=TEXT if code in (2, 3) else 'white', size=12),
+            customdata=customdata(sub).assign(status=sub.status.to_numpy()),
+            hovertemplate=template('%{y} · %{customdata[9]}<br>%{fullData.name}'),
         ))
     masked = prepared.drop_duplicates('item').sort_values('item')
     masked = masked[masked.masked]
     _add_mask(fig, masked.claim.tolist(), masked.n_min.tolist(), 50)
     fig.update_layout(
-        barmode='overlay', height=max(300, n_items * 42 + 120),
+        hoverlabel=HOVERLABEL, barmode='overlay', height=max(300, n_items * 42 + 120),
         margin=dict(l=0, r=36, t=10, b=20),
         xaxis=percent_ticks(), yaxis=dict(autorange='reversed', automargin=True),
         # Trace order is left-to-right. 'normal' keeps the legend in that order.
@@ -283,12 +296,15 @@ def _accuracy(table):
             marker_color=ACCURACY_COLORS[name],
             text=_segment_text(shares[key], digits=1), textposition='inside',
             insidetextfont=dict(color='white'), customdata=shares['n'].astype(int).tolist(),
-            hovertemplate='%{y}<br>%{fullData.name} : %{x:.1f} % · n=%{customdata}<extra></extra>',
+            hovertemplate=derived_template(
+                '%{y}<br>%{fullData.name}',
+                'Part de jugements corrects ou incorrects : somme des quatre parts pondérées déjà estimées. '
+                'Correct = jugée inexacte si la publication est fausse, jugée exacte si elle est vraie.'),
         ))
     masked = shares[shares.masked]
     _add_mask(fig, masked.y.tolist(), masked.n.tolist(), 50)
     fig.update_layout(
-        barmode='stack', height=max(280, len(shares) * 42 + 120),
+        hoverlabel=HOVERLABEL, barmode='stack', height=max(280, len(shares) * 42 + 120),
         margin=dict(l=0, r=36, t=10, b=20),
         xaxis=percent_ticks(),
         yaxis=dict(autorange='reversed', automargin=True),
@@ -302,8 +318,9 @@ def _panel(fig, shares, row, marker, name):
     fig.add_trace(go.Scatter(
         x=shares.accepted.tolist(), y=shares.claim.tolist(), mode='markers', name=name,
         marker=marker, customdata=shares.n.astype(int).tolist(),
-        hovertemplate=('%{fullData.name}<br>%{y}<br>Part acceptée (codes 1–2) : '
-                       '%{x:.1f} % · n=%{customdata}<extra></extra>'),
+        hovertemplate=derived_template(
+            '%{fullData.name}<br>%{y}',
+            'Part acceptée : jugée « exacte » ou « plutôt exacte » (codes 1 et 2), somme des deux parts pondérées déjà estimées.'),
     ), row=row, col=1)
     masked = shares[shares.masked]
     _add_mask(fig, masked.claim.tolist(), masked.n.tolist(), 50, row=row, col=1)
@@ -325,7 +342,7 @@ def _accepted(table):
     fig.update_xaxes(title_text='Part acceptée (%)', row=2, col=1)
     fig.update_annotations(font_size=13)
     fig.update_layout(
-        height=height, margin=dict(l=0, r=36, t=36, b=48),
+        hoverlabel=HOVERLABEL, height=height, margin=dict(l=0, r=36, t=36, b=48),
         legend=dict(orientation='h'),
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
     )
