@@ -8,6 +8,7 @@ from hover import metadata, channel_metadata, customdata, template
 from palette import NEUTRAL, CONNECTOR, WAVE, TEXT, HOVERLABEL
 from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
                   CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
+from export_xlsx import download_pair, prototype_layout
 
 st.set_page_config(page_title='Information & publics · ARCOM', page_icon='◉', layout='wide')
 st.markdown('''<style>
@@ -112,7 +113,9 @@ frames = {year: filter_rows(pd.DataFrame(rows), age, education, gender)
           for year, rows in snapshot['waves'].items()}
 if page == '2 · Formats':
     from formats import show
-    show(frames, snapshot, bars)
+    show(frames, snapshot, bars, {
+        'Âge': age, 'Niveau d’études': education, 'Genre': gender,
+    })
     st.stop()
 current = frames['2025']
 st.subheader('Comment les Français s’informent-ils ?')
@@ -220,10 +223,42 @@ with st.expander('Sources, bases et téléchargement'):
              'Les filtres d’âge communs sont 15–24, 25–34 et 35+ ; les autres bornes diffèrent entre vagues. '
              'n < 50 : pourcentage masqué selon une règle de projet, pas une règle officielle ARCOM.')
     st.caption('Préparation UTC : ' + snapshot['prepared_utc'])
-    st.download_button('Télécharger les résultats filtrés · 2025',
-        pd.concat(exports).to_csv(index=False).encode('utf-8-sig'), 'canaux_2025_filtres.csv', 'text/csv')
-    st.download_button('Télécharger la comparaison filtrée', compare.to_csv(index=False).encode('utf-8-sig'),
-                       'canaux_comparaison_filtree.csv', 'text/csv')
+    layout = prototype_layout('p1_layout')
+    filters = {
+        'Âge': age,
+        'Niveau d’études': education,
+        'Genre': gender,
+        'Fréquence d’usage': 'Au moins hebdomadaire' if weekly else 'Quotidien',
+    }
+    caveats = [
+        'Les sous-totaux du fichier 2026 ont été exclus du décodage des réponses détaillées.',
+        'Les filtres d’âge communs sont 15–24, 25–34 et 35+ ; les autres bornes diffèrent entre vagues.',
+        'Comparaison indicative : enquêtes indépendantes, saisons différentes et ajout d’un item IA en 2025. Le rapport ARCOM signale un historique non strictement comparable.',
+        'Les canaux en ligne sont exclus de la comparaison : 133 personnes sans réponse en 2023, contre une base complète en 2025.',
+        'Pas de comparaison du canal principal/préféré, dont la formulation change.',
+    ]
+    download_pair(
+        'Télécharger les résultats filtrés · 2025',
+        pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),
+        'canaux_2025_filtres.csv',
+        xlsx_key='p1_xlsx', xlsx_name='canaux_2025_filtres.xlsx',
+        exports=exports, layout=layout,
+        panel_title='Canaux et plateformes · terrain 2025', filters=filters,
+        sources=[('ARCOM — Les Français et l’information, baromètre', SOURCE_URL)],
+        fieldwork='16 juin–23 juillet 2025 (édition 2026). Population : 15 ans et plus.',
+        weighting='POIDS (édition 2026, terrain 2025).',
+        prepared_utc=snapshot['prepared_utc'], caveats=caveats)
+    download_pair(
+        'Télécharger la comparaison filtrée',
+        compare.to_csv(index=False).encode('utf-8-sig'),
+        'canaux_comparaison_filtree.csv',
+        xlsx_key='p1_xlsx_compare', xlsx_name='canaux_comparaison_filtree.xlsx',
+        exports=[compare.assign(view='Comparaison indicative')], layout=layout,
+        panel_title='Canaux et plateformes · comparaison indicative', filters=filters,
+        sources=[('ARCOM — Les Français et l’information, baromètre', SOURCE_URL)],
+        fieldwork='22 novembre–20 décembre 2023 (édition 2024) et 16 juin–23 juillet 2025 (édition 2026). Enquêtes indépendantes.',
+        weighting='POIDS03 (édition 2024, terrain 2023) ; POIDS (édition 2026, terrain 2025).',
+        prepared_utc=snapshot['prepared_utc'], caveats=caveats)
 
 
 @st.fragment(run_every=60)

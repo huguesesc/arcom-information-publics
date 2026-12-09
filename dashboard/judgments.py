@@ -6,6 +6,7 @@ from bases import base_note
 from hover import metadata, acceptance_metadata, customdata, template
 from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVERLABEL
 from data import EDUCATION, CHANNELS, filter_rows, estimate
+from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
 
 
@@ -162,8 +163,32 @@ def show(bars):
                  'Pas de score dérivé de détection non réconcilié, pas de comparaison causale entre médias. '
                  'Seuil de projet n < 50 : pourcentages masqués. Le canal préféré ne signifie pas usage exclusif.')
         st.caption('Préparation UTC : '+snapshot['prepared_utc'])
-        st.download_button('Télécharger les résultats filtrés · Jugements',
-            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),'jugements_filtres.csv','text/csv')
+        layout=prototype_layout('j_layout')
+        download_pair(
+            'Télécharger les résultats filtrés · Jugements',
+            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),
+            'jugements_filtres.csv',
+            xlsx_key='j_xlsx', xlsx_name='jugements_filtres.xlsx',
+            exports=exports, layout=layout,
+            panel_title='Jugements',
+            filters={
+                'Âge': age, 'Niveau d’études': edu, 'Genre': gender, 'Canal préféré': source,
+                'Comparaison des publics': dimension,
+                'Publications (jugements)': st.session_state.get('j_items_kind', 'Fausses'),
+                'Jeu exactitude / certitude': kind,
+                'Critères': 'Premier cité' if first else 'Top 3',
+            },
+            sources=[('ARCOM — Les Français et les fausses informations', jd.URL)],
+            fieldwork='14–26 novembre 2025. Enquête en ligne, 15 ans et plus.',
+            weighting='POIDS',
+            prepared_utc=snapshot['prepared_utc'],
+            caveats=[
+                'Fichier diffusé : 2 001 répondants ; publication annonçant 2 000. Tous les enregistrements diffusés sont conservés.',
+                'Les dix réponses d’une personne ne constituent pas dix répondants indépendants.',
+                'Pas de score dérivé de détection non réconcilié, pas de comparaison causale entre médias.',
+                'Le canal préféré ne signifie pas usage exclusif.',
+                'Aucun répondant n’est joint aux baromètres des rubriques 1 et 2.',
+            ])
     @st.fragment(run_every=60)
     def monitor():
         try:

@@ -6,6 +6,7 @@ from bases import base_note
 from hover import metadata, customdata, template
 from palette import NEUTRAL, AGE, LENGTH, LIVE, HOVERLABEL
 from data import SOURCE_URL, estimate, signature, load_snapshot
+from export_xlsx import download_pair, prototype_layout
 
 FORMATS = {1: 'Audio / son', 2: 'Écrit', 3: 'Vidéo', 4: 'Photos / images'}
 LENGTHS = {1: 'Plus de 20 min', 2: '5 à 20 min', 3: 'Moins de 5 min'}
@@ -40,7 +41,7 @@ def stacked(table, key, colors=None):
     st.plotly_chart(fig, key=key, width='stretch', config={'displayModeBar': False})
 
 
-def show(frames, snapshot, bars):
+def show(frames, snapshot, bars, filters=None):
     old, recent = frames['2023'], frames['2025']
     st.subheader('Quels formats les publics préfèrent-ils ?')
     st.caption('Préférences déclarées pour s’informer · Résultats pondérés · Les deux enquêtes restent distinctes')
@@ -129,8 +130,27 @@ def show(frames, snapshot, bars):
                  'Les questions de durée et de direct/replay ne sont pas posées à tout le monde. '
                  'Chaque graphique affiche sa base. Seuil de projet : pourcentages masqués si n < 50.')
         st.caption('Préparation UTC : ' + snapshot['prepared_utc'])
-        st.download_button('Télécharger les résultats filtrés · Formats',
-            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'), 'formats_filtres.csv', 'text/csv')
+        chosen = dict(filters or {})
+        chosen['Comparaison par âge'] = 'Oui' if compare else 'Non'
+        layout = prototype_layout('p2_layout')
+        download_pair(
+            'Télécharger les résultats filtrés · Formats',
+            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),
+            'formats_filtres.csv',
+            xlsx_key='p2_xlsx', xlsx_name='formats_filtres.xlsx',
+            exports=exports, layout=layout,
+            panel_title='Formats', filters=chosen,
+            sources=[('ARCOM — Les Français et l’information, baromètre', SOURCE_URL)],
+            fieldwork='Formats, longueur et direct/replay : 22 novembre–20 décembre 2023 (édition 2024). YouTube : 16 juin–23 juillet 2025 (édition 2026).',
+            weighting='POIDS03 (édition 2024, terrain 2023) ; POIDS (édition 2026, terrain 2025).',
+            prepared_utc=snapshot['prepared_utc'],
+            caveats=[
+                'Ces questions ne constituent pas une évolution historique comparable.',
+                'Les non-réponses routées ne valent pas zéro.',
+                'Les préférences mesurent des déclarations, pas l’efficacité d’un format.',
+                'Les questions de durée et de direct/replay ne sont pas posées à tout le monde.',
+                'Plusieurs réponses possibles pour les formats : les parts ne totalisent pas nécessairement 100 %.',
+            ])
 
     @st.fragment(run_every=60)
     def monitor():
