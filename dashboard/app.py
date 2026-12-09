@@ -8,6 +8,8 @@ from hover import metadata, channel_metadata, customdata, template
 from palette import NEUTRAL, CONNECTOR, WAVE, TEXT, HOVERLABEL
 from data import (AGES, EDUCATION, CHANNELS, PLATFORMS, SOURCE_URL, HISTORY_CHANNELS,
                   CACHE, signature, load_snapshot, filter_rows, estimate, channel_table)
+from narrative import (MODE_COMPARE, audience_phrase, channel_subject, explanatory_text,
+                       filters_active, render_sentence, sidebar_control)
 from export_xlsx import download_pair, prototype_layout
 
 st.set_page_config(page_title='Information & publics · ARCOM', page_icon='◉', layout='wide')
@@ -102,6 +104,7 @@ with st.sidebar:
     if page == '1 · Canaux et plateformes':
         weekly = st.radio('Fréquence d’usage', ['Quotidien', 'Au moins hebdomadaire']) == 'Au moins hebdomadaire'
     st.caption('Les filtres s’appliquent aux deux vagues. Les classes d’âge communes sont volontairement larges.')
+    narrative_mode = sidebar_control()
     if st.button('Recalculer les données locales', width='stretch'):
         try:
             load_snapshot(force=True)
@@ -115,7 +118,7 @@ if page == '2 · Formats':
     from formats import show
     show(frames, snapshot, bars, {
         'Âge': age, 'Niveau d’études': education, 'Genre': gender,
-    })
+    }, narrative_mode=narrative_mode, age=age, education=education, gender=gender)
     st.stop()
 current = frames['2025']
 st.subheader('Comment les Français s’informent-ils ?')
@@ -138,6 +141,12 @@ with latest:
         tab = channel_metadata(channel_table(current, weekly), '2025')
         bars(tab, 'channel', key='channels')
         base_note(tab, len(snapshot['waves']['2025']), len(current), 'channels', '2025')
+        reference = None
+        if narrative_mode == MODE_COMPARE and filters_active(age, education, gender):
+            reference = channel_table(pd.DataFrame(snapshot['waves']['2025']), weekly)
+        render_sentence(explanatory_text(
+            tab, mode=narrative_mode, audience=audience_phrase(age, education, gender),
+            subject=channel_subject(weekly), reference=reference))
         exports.append(tab.assign(view='Canaux', wave='2025'))
     with right, st.container(border=True):
         st.subheader('2. Canal préféré pour s’informer')

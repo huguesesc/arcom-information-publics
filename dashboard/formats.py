@@ -6,12 +6,19 @@ from bases import base_note
 from hover import metadata, customdata, template
 from palette import NEUTRAL, AGE, LENGTH, LIVE, HOVERLABEL
 from data import SOURCE_URL, estimate, signature, load_snapshot
+from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
+                       format_subject, render_sentence)
 from export_xlsx import download_pair, prototype_layout
 
 FORMATS = {1: 'Audio / son', 2: 'Écrit', 3: 'Vidéo', 4: 'Photos / images'}
 LENGTHS = {1: 'Plus de 20 min', 2: '5 à 20 min', 3: 'Moins de 5 min'}
 DISCOVERY = {1: 'Recommandations à l’accueil', 2: 'Barre de recherche',
              3: 'Onglet abonnements', 4: 'Onglet explorer', 5: 'Notifications', 6: 'Aucun'}
+
+def preference_table(frame):
+    return pd.DataFrame([dict(channel=label, **estimate(frame, f'format_{i}', [1]))
+                         for i, label in FORMATS.items()])
+
 
 def distribution(frame, field, labels, group):
     table = pd.DataFrame([dict(group=group, response=label, **estimate(frame, field, [code]))
@@ -41,7 +48,7 @@ def stacked(table, key, colors=None):
     st.plotly_chart(fig, key=key, width='stretch', config={'displayModeBar': False})
 
 
-def show(frames, snapshot, bars, filters=None):
+def show(frames, snapshot, bars, filters=None, narrative_mode='Aucun', age='Tous', education='Tous', gender='Tous'):
     old, recent = frames['2023'], frames['2025']
     st.subheader('Quels formats les publics préfèrent-ils ?')
     st.caption('Préférences déclarées pour s’informer · Résultats pondérés · Les deux enquêtes restent distinctes')
@@ -54,13 +61,18 @@ def show(frames, snapshot, bars, filters=None):
         st.subheader('1. Formats privilégiés pour s’informer')
         st.caption('Terrain 2023 · Plusieurs réponses possibles : les parts ne totalisent pas nécessairement 100 %')
         compare = st.toggle('Comparer les groupes d’âge', key='format_age_comparison')
-        pref = pd.DataFrame([dict(channel=label, **estimate(old, f'format_{i}', [1]))
-                             for i, label in FORMATS.items()])
-        pref = metadata(pref, 'formats', '2023', 'FORMAT_R_1–4')
+        pref = metadata(preference_table(old), 'formats', '2023', 'FORMAT_R_1–4')
         if not compare:
             bars(pref, 'channel', key='format_preference')
             base_note(pref, len(snapshot['waves']['2023']), len(old), 'formats', '2023')
+            reference = None
+            if narrative_mode == MODE_COMPARE and filters_active(age, education, gender):
+                reference = metadata(preference_table(pd.DataFrame(snapshot['waves']['2023'])), 'formats', '2023', 'FORMAT_R_1–4')
+            render_sentence(explanatory_text(
+                pref, mode=narrative_mode, audience=audience_phrase(age, education, gender),
+                subject=format_subject(), reference=reference))
         else:
+            # shortcut: one table per age group, so the prototype sentence stays on the bar chart only
             fig = go.Figure()
             age_tables = []
             # All demographic filters remain active, including any selected age.
