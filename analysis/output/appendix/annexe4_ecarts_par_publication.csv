@@ -1,0 +1,51 @@
+﻿comparaison,publication_num,publication,statut,n_groupe,n_reference,ecart_points,ic_bas,ic_haut,p
+15–24 ans vs 25–34 ans,1,Soignants et vaccination,Fausse,213,241,-7.3,-17.3,2.7,0.15
+15–24 ans vs 25–34 ans,2,Cartes météo de TF1,Fausse,213,241,-7.9,-17.8,2.1,0.12
+15–24 ans vs 25–34 ans,3,Éoliennes et microfibres,Fausse,213,241,-1.4,-11.4,8.6,0.78
+15–24 ans vs 25–34 ans,4,Prêt de véhicule,Fausse,213,241,-4.7,-14.2,4.8,0.33
+15–24 ans vs 25–34 ans,5,Manifestation à Londres,Fausse,213,241,-1.5,-11.1,8.1,0.76
+15–24 ans vs 25–34 ans,6,Zelensky et aide internationale,Fausse,213,241,-7.9,-17.8,2,0.12
+15–24 ans vs 25–34 ans,7,Publicités dans WhatsApp,Fausse,213,241,-0.2,-10.2,9.7,0.97
+15–24 ans vs 25–34 ans,8,Australie et réseaux sociaux,Vraie,213,241,-4.9,-13.1,3.2,0.23
+15–24 ans vs 25–34 ans,9,Tests dans la boxe,Vraie,213,241,0.6,-8.8,10,0.9
+15–24 ans vs 25–34 ans,10,Achat de voix en Moldavie,Vraie,213,241,1.7,-8.3,11.7,0.74
+2+ théories du complot vs aucune,1,Soignants et vaccination,Fausse,625,876,28.3,23.2,33.4,1.1e-26
+2+ théories du complot vs aucune,2,Cartes météo de TF1,Fausse,625,876,23.5,18.4,28.7,4.9e-19
+2+ théories du complot vs aucune,3,Éoliennes et microfibres,Fausse,625,876,27.4,22.4,32.5,1.8e-25
+2+ théories du complot vs aucune,4,Prêt de véhicule,Fausse,625,876,16.3,11.9,20.7,4.5e-13
+2+ théories du complot vs aucune,5,Manifestation à Londres,Fausse,625,876,17.2,12.4,22,2.8e-12
+2+ théories du complot vs aucune,6,Zelensky et aide internationale,Fausse,625,876,38.4,33.7,43.2,1.4e-52
+2+ théories du complot vs aucune,7,Publicités dans WhatsApp,Fausse,625,876,12,6.9,17.2,5.7e-06
+2+ théories du complot vs aucune,8,Australie et réseaux sociaux,Vraie,625,876,1.4,-2.6,5.3,0.5
+2+ théories du complot vs aucune,9,Tests dans la boxe,Vraie,625,876,7.8,2.9,12.8,0.0018
+2+ théories du complot vs aucune,10,Achat de voix en Moldavie,Vraie,625,876,-4.5,-9.7,0.8,0.094
+Droite vs gauche,1,Soignants et vaccination,Fausse,709,339,17.7,11.2,24.1,8.6e-08
+Droite vs gauche,2,Cartes météo de TF1,Fausse,709,339,18.6,12.3,24.9,9e-09
+Droite vs gauche,3,Éoliennes et microfibres,Fausse,709,339,15.4,9,21.9,2.6e-06
+Droite vs gauche,4,Prêt de véhicule,Fausse,709,339,11.8,6.9,16.6,1.8e-06
+Droite vs gauche,5,Manifestation à Londres,Fausse,709,339,12,5.7,18.4,0.00022
+Droite vs gauche,6,Zelensky et aide internationale,Fausse,709,339,17.5,11.5,23.4,1.2e-08
+Droite vs gauche,7,Publicités dans WhatsApp,Fausse,709,339,8.5,2.2,14.9,0.0085
+Droite vs gauche,8,Australie et réseaux sociaux,Vraie,709,339,3,-2.1,8.1,0.26
+Droite vs gauche,9,Tests dans la boxe,Vraie,709,339,7.8,1.5,14,0.015
+Droite vs gauche,10,Achat de voix en Moldavie,Vraie,709,339,-5,-11.6,1.6,0.14
+Réseaux sociaux vs télévision (source préférée),1,Soignants et vaccination,Fausse,238,795,0,-7.7,7.7,1
+Réseaux sociaux vs télévision (source préférée),2,Cartes météo de TF1,Fausse,238,795,8.6,0.9,16.2,0.028
+Réseaux sociaux vs télévision (source préférée),3,Éoliennes et microfibres,Fausse,238,795,6.6,-1.1,14.2,0.093
+Réseaux sociaux vs télévision (source préférée),4,Prêt de véhicule,Fausse,238,795,11.5,5.1,17.8,0.00042
+Réseaux sociaux vs télévision (source préférée),5,Manifestation à Londres,Fausse,238,795,-2.6,-10,4.8,0.5
+Réseaux sociaux vs télévision (source préférée),6,Zelensky et aide internationale,Fausse,238,795,15.2,7.6,22.7,9.1e-05
+Réseaux sociaux vs télévision (source préférée),7,Publicités dans WhatsApp,Fausse,238,795,-10.1,-17.4,-2.8,0.0069
+Réseaux sociaux vs télévision (source préférée),8,Australie et réseaux sociaux,Vraie,238,795,-2.1,-8.1,3.9,0.49
+Réseaux sociaux vs télévision (source préférée),9,Tests dans la boxe,Vraie,238,795,9.8,2.5,17.1,0.0082
+Réseaux sociaux vs télévision (source préférée),10,Achat de voix en Moldavie,Vraie,238,795,3,-4.7,10.8,0.44
+Vérifie systématiquement vs jamais,1,Soignants et vaccination,Fausse,500,349,-0.5,-7.5,6.4,0.88
+Vérifie systématiquement vs jamais,2,Cartes météo de TF1,Fausse,500,349,-2.5,-9.4,4.4,0.48
+Vérifie systématiquement vs jamais,3,Éoliennes et microfibres,Fausse,500,349,2.6,-4.3,9.5,0.46
+Vérifie systématiquement vs jamais,4,Prêt de véhicule,Fausse,500,349,1.3,-3.8,6.4,0.62
+Vérifie systématiquement vs jamais,5,Manifestation à Londres,Fausse,500,349,4.5,-2.3,11.4,0.19
+Vérifie systématiquement vs jamais,6,Zelensky et aide internationale,Fausse,500,349,-1.4,-8,5.2,0.67
+Vérifie systématiquement vs jamais,7,Publicités dans WhatsApp,Fausse,500,349,7.1,0.3,13.9,0.04
+Vérifie systématiquement vs jamais,8,Australie et réseaux sociaux,Vraie,500,349,9.8,4.2,15.4,0.00068
+Vérifie systématiquement vs jamais,9,Tests dans la boxe,Vraie,500,349,14.4,7.6,21.1,3e-05
+Vérifie systématiquement vs jamais,10,Achat de voix en Moldavie,Vraie,500,349,15.2,8.2,22.1,1.9e-05

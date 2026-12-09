@@ -1,0 +1,13 @@
+﻿grp,vcov,share,modele
+Personne (répondant),0.0490534069703471,0.198548678401746,"Linéaire, sans covariables"
+Affirmation,0.0205706786629636,0.0832619243924768,"Linéaire, sans covariables"
+Résiduel (réponse ponctuelle),0.177435765710004,0.718189397205777,"Linéaire, sans covariables"
+Personne (répondant),0.0357031179086258,0.15272415802269,"Linéaire, avec covariables"
+Affirmation,0.0208351025659632,0.089124527018811,"Linéaire, avec covariables"
+Résiduel (réponse ponctuelle),0.177236961990791,0.758151314958499,"Linéaire, avec covariables"
+Personne (répondant),1.45079159414967,0.272261997765767,"Logit, sans covariables"
+Affirmation,0.588000188172774,0.110346728340674,"Logit, sans covariables"
+Résiduel (réponse ponctuelle),3.28986813369645,0.61739127389356,"Logit, sans covariables"
+Personne (répondant),1.00626071914859,0.20571336117198,"Logit, avec covariables"
+Affirmation,0.595438293867138,0.121727511042623,"Logit, avec covariables"
+Résiduel (réponse ponctuelle),3.28986813369645,0.672559127785398,"Logit, avec covariables"
