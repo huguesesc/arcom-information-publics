@@ -71,15 +71,19 @@ def reset():
 
 st.title('Information & publics')
 st.caption('Pratiques d’information, formats et vérification · Projet de note pour ARCOM')
-page = st.radio('Rubrique', ['1 · Canaux et plateformes', '2 · Formats',
-    '3 · Jugements', '4 · Vérification et partage'], horizontal=True)
+page = st.radio('Rubrique', ['1 · Canaux et plateformes', '2 · Vérification et partage',
+    '3 · Jugements', '4 · Annexe : qui croit ?', '5 · Formats'], horizontal=True)
 if page == '3 · Jugements':
     from judgments import show
     show(bars)
     st.stop()
-if page == '4 · Vérification et partage':
+if page == '2 · Vérification et partage':
     from behaviour import show
     show(bars)
+    st.stop()
+if page == '4 · Annexe : qui croit ?':
+    from annexe import show
+    show()
     st.stop()
 
 try:
@@ -114,7 +118,7 @@ with st.sidebar:
 
 frames = {year: filter_rows(pd.DataFrame(rows), age, education, gender)
           for year, rows in snapshot['waves'].items()}
-if page == '2 · Formats':
+if page == '5 · Formats':
     from formats import show
     show(frames, snapshot, bars, {
         'Âge': age, 'Niveau d’études': education, 'Genre': gender,

@@ -41,7 +41,7 @@ def main():
         assert estimate(f.iloc[:0], field, [1])['percent'] is None
     assert np.isclose(estimate(f, 'FAKE3B', [1])['percent'], 24.9892756375)
     app = AppTest.from_file(str(HERE/'app.py'), default_timeout=60).run()
-    label = app.radio[0].options[3]
+    label = app.radio[0].options[1]
     app.radio[0].set_value(label).run()
     assert not app.exception, str(app.exception)
     assert [m.value for m in app.metric] == ['70.2 %', '25.0 %', '34.3 %']

@@ -138,7 +138,7 @@ def main():
     check_channel_bases(app, frames, restrictive)
     app.button[0].click().run()  # reset
     assert app.metric[0].value == '3 377'
-    app.radio[0].set_value('2 · Formats').run()
+    app.radio[0].set_value('5 · Formats').run()
     assert not app.exception, str(app.exception)
     assert app.metric[0].value == '3 346'
     assert not any('fin 2023' in getattr(x, 'value', '') for x in app.info)
@@ -166,7 +166,7 @@ def main():
     app.radio[0].set_value('3 · Jugements').run()
     assert not app.exception, str(app.exception)
     assert app.metric[0].value == '2 001'
-    app.radio[0].set_value('4 · Vérification et partage').run()
+    app.radio[0].set_value('2 · Vérification et partage').run()
     assert not app.exception, str(app.exception)
     assert app.metric[1].value == '25.0 %'
     assert any('Public filtré : N=2001' in x.value for x in app.caption)
