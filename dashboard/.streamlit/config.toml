@@ -1,3 +1,6 @@
+# Used when launching from dashboard/ (Windows shortcut). The public Cloud
+# app reads the repository-root .streamlit/config.toml instead. The local
+# address binding is also passed on the launch_dashboard.cmd command line.
 [theme]
 primaryColor = "#12796C"
 backgroundColor = "#FAFBFA"

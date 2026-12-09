@@ -11,7 +11,7 @@ Private workspace for our five-person team. The Streamlit prototype has four fun
 | `dashboard/` | Streamlit application, adapters, methodology and tests |
 | `analysis_misinformation/scripts/` | Earlier acquisition and exploration scripts |
 | `analysis_misinformation/outputs/` | Saved analytical results and decoded dictionary; exploratory results are not all approved findings |
-| `visuals/` and root presentation files | Existing presentation sources and selected review artifacts |
+| `visuals/` and root presentation files | One-page roadmap PDF/TeX (`roadmap_sessions_3_6`) and nine-page deck `project_management_roadmap_backlog_sessions_3_6.pdf` |
 | `scripts/fetch_dashboard_data.py`, `data_sources.json` | Reproducible acquisition of the four required official files |
 | `PROJECT_SCOPE_DECISION.md` | Proposals for collective discussion; **not adopted decisions** |
 | `BACKLOG.md` | Next improvements, separated by decision dependency |
@@ -30,6 +30,8 @@ cd dashboard
 ```
 
 On macOS/Linux use `.venv/bin/python` instead. The browser address is http://127.0.0.1:8501; each teammate runs their own server. A localhost link is not a shared deployment.
+
+If the four official files are missing, the app now downloads and verifies them on first run, then builds the caches. That is what Streamlit Community Cloud uses. See [DEPLOYMENT.md](DEPLOYMENT.md) for the Cloud settings (repository, branch, main file `dashboard/app.py`, Python 3.12, no secrets).
 
 ## Validation
 
