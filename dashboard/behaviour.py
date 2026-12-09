@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import streamlit as st
 from bases import base_note
@@ -27,7 +28,7 @@ def show(bars):
     full=pd.DataFrame(snapshot['records'])
     f=filter_rows(full,age,edu,gender)
     if source!='Tous': f=f[f.preferred.eq(source)]
-    st.subheader('Vérifier, réagir et partager')
+    st.subheader('Ce que les publics disent de leur exposition et de leur vigilance' if os.environ.get('NOTE_MODE') == '1' else 'Vérifier, réagir et partager')
     st.caption('ARCOM · 14–26 novembre 2025 · Comportements déclarés · Résultats pondérés')
     st.info('L’exposition concerne les médias et Internet en général. Elle n’est pas attribuée au canal préféré. Les réponses décrivent des déclarations, pas des actions observées.')
     metric_rows=[]
@@ -52,11 +53,13 @@ def show(bars):
         audience=audience_phrase(age, edu, gender, source),
         reference=reference, kind='headlines'))
     st.caption(f'Public sélectionné : n={len(f)}. Pourcentages masqués si la base valide est inférieure à 50.')
-    specs=[('1. Vérification avant partage','FAKE3B',{1:'Toujours',2:'Souvent',3:'Parfois',4:'Jamais'},'Fréquence déclarée de vérification avant de partager.'),
-      ('2. Partage antérieur de fausses informations','FAKE3',{1:'En sachant que c’était faux',2:'En pensant que c’était vrai',3:'Jamais',4:'Autre'},'Expérience passée, pas fréquence de partage. Les réponses « autre » restent dans la base.'),
+    specs=[(('Vérification avant partage' if os.environ.get('NOTE_MODE') == '1' else '1. Vérification avant partage'),'FAKE3B',{1:'Toujours',2:'Souvent',3:'Parfois',4:'Jamais'},'Fréquence déclarée de vérification avant de partager.'),
+      (('Partage antérieur de fausses informations' if os.environ.get('NOTE_MODE') == '1' else '2. Partage antérieur de fausses informations'),'FAKE3',{1:'En sachant que c’était faux',2:'En pensant que c’était vrai',3:'Jamais',4:'Autre'},'Expérience passée, pas fréquence de partage. Les réponses « autre » restent dans la base.'),
       ('3. Réaction la plus fréquente','FAKE2',{1:'Ignorer / passer à autre chose',2:'Signaler',3:'En discuter',4:'Essayer de vérifier',5:'Commenter pour contester',6:'Autre'},'Uniquement parmi les personnes exposées. Les personnes déclarant ne jamais rencontrer de faux ne sont pas classées « ignorer ».'),
-      ('4. Exposition déclarée','FAKE1',{1:'Plusieurs fois par jour',2:'Au moins une fois par jour',3:'Au moins une fois par semaine',4:'Au moins une fois par mois',5:'Moins souvent',6:'Jamais'},'Rencontre d’informations jugées fausses ou trompeuses, tous médias / Internet.')]
+      (('Exposition déclarée' if os.environ.get('NOTE_MODE') == '1' else '4. Exposition déclarée'),'FAKE1',{1:'Plusieurs fois par jour',2:'Au moins une fois par jour',3:'Au moins une fois par semaine',4:'Au moins une fois par mois',5:'Moins souvent',6:'Jamais'},'Rencontre d’informations jugées fausses ou trompeuses, tous médias / Internet.')]
     exports=[]
+    if os.environ.get('NOTE_MODE') == '1':
+        specs=[s for s in specs if s[1] != 'FAKE2']
     for start in [0,2]:
         columns=st.columns(2,gap='large')
         for col,(title,field,labels,note) in zip(columns,specs[start:start+2]):

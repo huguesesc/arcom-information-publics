@@ -225,24 +225,40 @@ def panel_5():
     download('Télécharger · Auto-évaluation (CSV)', 5, 'an_dl_5')
 
 
+SECTIONS = [
+    ('1. L’affirmation compte : acceptation publication par publication', panel_1),
+    ('2. Ce qui change vraiment la croyance : l’expérience de présentation', panel_2),
+    ('3. Qui croit : écarts entre profils', panel_3),
+    ('4. Les mêmes écarts, publication par publication', panel_4),
+    ('5. Se croire vigilant protège-t-il ?', panel_5),
+]
+
+
+def missing_files():
+    return [f for f in FILES.values() if not (APPENDIX / f).exists()]
+
+
+def show_section(num):
+    """One annexe section on its own (used by the note version, rubrique 2)."""
+    if missing_files():
+        st.error('Fichiers d’annexe introuvables : ' + ', '.join(missing_files()))
+        return
+    title, fn = SECTIONS[num - 1]
+    with st.container(border=True):
+        st.subheader(title.replace(f'{num}. ', '', 1))
+        fn()
+
+
 def show():
     st.subheader('Annexe : qui croit aux fausses informations, et qu’est-ce qui aide ?')
     st.caption('Ré-analyse de l’enquête ARCOM sur les fausses informations · résultats pondérés · scripts R dans le dossier analysis/')
     st.info('Dix publications (7 fausses, 3 vraies) ont été jugées par 2 001 personnes. Ici, « accepter » une publication, c’est la juger '
             '« exacte » ou « plutôt exacte ». Les écarts « à profil comparable » viennent de régressions ; seule l’expérience de présentation '
             '(bandeaux, titres, réactions, source, format) est tirée au sort et donc causale.')
-    missing = [f for f in FILES.values() if not (APPENDIX / f).exists()]
-    if missing:
-        st.error('Fichiers d’annexe introuvables : ' + ', '.join(missing))
+    if missing_files():
+        st.error('Fichiers d’annexe introuvables : ' + ', '.join(missing_files()))
         return
-    sections = [
-        ('1. L’affirmation compte : acceptation publication par publication', panel_1),
-        ('2. Ce qui change vraiment la croyance : l’expérience de présentation', panel_2),
-        ('3. Qui croit : écarts entre profils', panel_3),
-        ('4. Les mêmes écarts, publication par publication', panel_4),
-        ('5. Se croire vigilant protège-t-il ?', panel_5),
-    ]
-    for title, fn in sections:
+    for title, fn in SECTIONS:
         with st.container(border=True):
             st.subheader(title)
             fn()
