@@ -32,7 +32,8 @@ def rebuild(cache=CACHE):
     before = signature()
     fields = ['RECORD', 'POIDS', 'RS1', 'RS2C', 'RS5', 'NEWS1BIS','FAKE1','FAKE2','FAKE3','FAKE3B'] + [
         f'{prefix}_{i}' for prefix in ['CRED', 'DEG'] for i in range(1, 11)] + [
-        f'{prefix}_{i}' for prefix in ['CRITEVAL', 'CRITEVAL_BASETOTALE'] for i in range(1, 9)]
+        f'{prefix}_{i}' for prefix in ['CRITEVAL', 'CRITEVAL_BASETOTALE'] for i in range(1, 9)] + [
+        f'FACTCHECKING_{i}' for i in range(1, 11)]
     book = load_workbook(RAW, read_only=True, data_only=True)
     try:
         it = book['RECORDS'].values
@@ -65,6 +66,12 @@ def rebuild(cache=CACHE):
         out[field]=raw[field]
     if not raw.FAKE2.isna().eq(raw.FAKE1.eq(6)).all():
         raise ValueError('Unexpected FAKE2 routing')
+    # Randomised presentation: 1 = fact-check banner, 2 = community note, 3 = no label.
+    for i in range(1,11):
+        col = f'FACTCHECKING_{i}'
+        if not raw[col].isin([1,2,3]).all():
+            raise ValueError(f'{col} : code inconnu')
+        out[f'FC_{i}'] = raw[col]
     for prefix in ['CRED','DEG']:
         for i in range(1,11):
             col = f'{prefix}_{i}'
@@ -105,7 +112,7 @@ def rebuild(cache=CACHE):
 def load_snapshot(force=False):
     if not force and CACHE.exists():
         payload=json.loads(CACHE.read_text(encoding='utf-8'))
-        if payload.get('schema_version')==1 and payload['signature']==signature() and 'FAKE3B' in payload['records'][0]:
+        if payload.get('schema_version')==1 and payload['signature']==signature() and 'FAKE3B' in payload['records'][0] and 'FC_1' in payload['records'][0]:
             return payload
     return rebuild()
 

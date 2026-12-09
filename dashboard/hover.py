@@ -28,6 +28,7 @@ FAMILIES = {
     'items': ('Jugements publication par publication', ALL),
     'certainty': ('Exactitude du jugement et certitude', 'Répondants du filtre ; moyenne par personne puis pondération'),
     'criteria': ('Critères de jugement déclarés', ALL),
+    'banner': ('Fausses publications jugées exactes selon l’étiquette affichée', 'Jugements des fausses publications 1 à 6 ; présentation tirée au hasard'),
     'FAKE1': ('Exposition déclarée', ALL),
     'FAKE2': ('Réaction la plus fréquente', 'Personnes exposées dans le filtre ; réponses valides (FAKE1 ≠ 6)'),
     'FAKE3': ('Partage antérieur de fausses informations', ALL),
