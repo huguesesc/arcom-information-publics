@@ -199,9 +199,9 @@ def _panels():
     assert not app.exception, str(app.exception)
     expected = {
         '1 · Canaux et plateformes': ('Télécharger les résultats filtrés · 2025', 2),
-        '2 · Formats': ('Télécharger les résultats filtrés · Formats', 1),
+        '5 · Formats': ('Télécharger les résultats filtrés · Formats', 1),
         '3 · Jugements': ('Télécharger les résultats filtrés · Jugements', 1),
-        '4 · Vérification et partage': ('Télécharger les résultats filtrés', 1),
+        '2 · Vérification et partage': ('Télécharger les résultats filtrés', 1),
     }
     for page, (csv_label, xlsx_count) in expected.items():
         app.radio[0].set_value(page).run()
@@ -216,14 +216,14 @@ def _panels():
     app.selectbox(key='age').select(data.AGES[0]).run()
     assert not app.exception, str(app.exception)
     assert any(button.label == XLSX_LABEL for button in app.download_button)
-    app.radio[0].set_value('2 · Formats').run()
+    app.radio[0].set_value('5 · Formats').run()
     app.toggle(key='format_age_comparison').set_value(True).run()
     assert not app.exception, str(app.exception)
     app.radio[0].set_value('3 · Jugements').run()
     app.selectbox(key='j_compare').select('Âge').run()
     app.radio(key='j_items_kind').set_value('Vraies').run()
     assert not app.exception, str(app.exception)
-    app.radio[0].set_value('4 · Vérification et partage').run()
+    app.radio[0].set_value('2 · Vérification et partage').run()
     app.selectbox(key='b_age').select(data.AGES[0]).run()
     assert not app.exception, str(app.exception)
     assert any(button.label == XLSX_LABEL for button in app.download_button)

@@ -331,7 +331,7 @@ def _app_checks():
 
     app.button[0].click().run()
     app.selectbox(key='narrative_mode').select(MODE_FACTUAL).run()
-    app.radio[0].set_value('2 · Formats').run()
+    app.radio[0].set_value('5 · Formats').run()
     assert not app.exception, str(app.exception)
     formats = preference_table(waves['2023'])
     expected = explanatory_text(
@@ -349,7 +349,7 @@ def _app_checks():
     assert_rates_come_from(paired_caption, acceptance)
     assert '42.5 %' in paired_caption and '67.4 %' in paired_caption
 
-    app.radio[0].set_value('4 · Vérification et partage').run()
+    app.radio[0].set_value('2 · Vérification et partage').run()
     app.selectbox(key='narrative_mode').select(MODE_FACTUAL).run()
     assert not app.exception, str(app.exception)
     assert [metric.value for metric in app.metric] == ['70.2 %', '25.0 %', '34.3 %']
