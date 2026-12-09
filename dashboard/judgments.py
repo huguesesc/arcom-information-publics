@@ -8,7 +8,10 @@ from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVE
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
+import judgment_views as jv
 import statement_nav as sn
+from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
+                       render_sentence, sidebar_control)
 
 
 def _item_label(item):
@@ -38,7 +41,7 @@ def _statement_select(items, labels):
     return selected
 
 
-def _statement_chart(table, nav, selected):
+def _statement_chart(table, nav, selected, axis_caption=True):
     click = nav == sn.NAV_CLICK
     fig = sn.diverging_figure(
         table,
@@ -52,18 +55,21 @@ def _statement_chart(table, nav, selected):
                    'La liste reste utilisable au clavier.')
     else:
         st.plotly_chart(fig, key='j_items', width='stretch', config={'displayModeBar': False})
-    st.caption(sn.AXIS_CAPTION)
+    if axis_caption:
+        st.caption(sn.AXIS_CAPTION)
     if nav != sn.NAV_CURRENT:
         st.caption('Prototype — la publication sélectionnée est entourée ; les autres sont atténuées.')
     if nav == sn.NAV_ALL:
         st.caption('Prototype — dix publications sur un graphique : Fausses (7), puis Vraies (3).')
-from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
-                       render_sentence, sidebar_control)
 
 
 def reset():
     for key in ['j_age','j_education','j_gender','j_source']:
         st.session_state[key]='Tous'
+
+
+# One table feeds the chart, the base note and the CSV/XLSX export.
+publication_table = sn.publication_table
 
 
 def show(bars):
@@ -91,6 +97,8 @@ def show(bars):
                 st.rerun()
             except Exception as exc:
                 st.error(f'Actualisation refusée : {exc}')
+        representation=st.selectbox('Représentation (prototype)',jv.OPTIONS,key='j_representation')
+        st.caption(jv.PROTOTYPE_NOTE)
     f=filter_rows(full,age,edu,gender)
     if source!='Tous':
         f=f[f.preferred==source]
@@ -142,11 +150,15 @@ def show(bars):
         st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
     with right,st.container(border=True):
         st.subheader('2. Jugements publication par publication')
-        nav=st.radio('Navigation des publications (prototype)',sn.NAV_OPTIONS,
-                     key='j_statement_nav',help=sn.PROTOTYPE_NOTE)
-        st.caption(sn.PROTOTYPE_NOTE)
+        if representation==jv.DIVERGING:
+            nav=st.radio('Navigation des publications (prototype)',sn.NAV_OPTIONS,
+                         key='j_statement_nav',help=sn.PROTOTYPE_NOTE)
+            st.caption(sn.PROTOTYPE_NOTE)
+        else:
+            # The navigation prototype only applies to the diverging chart.
+            nav=sn.NAV_ABOVE
         # The kind radio only filters the chart. Hidden when all ten are already shown.
-        if nav==sn.NAV_ALL:
+        if nav==sn.NAV_ALL or representation==jv.ACCEPTED:
             kind=st.session_state.get('j_items_kind', sn.KIND_FALSE)
             if kind not in (sn.KIND_FALSE, sn.KIND_TRUE):
                 kind=sn.KIND_FALSE
@@ -155,15 +167,21 @@ def show(bars):
             kind=st.radio('Publications à afficher',[sn.KIND_FALSE, sn.KIND_TRUE],
                           horizontal=True, key='j_items_kind')
             chart_items=sn.items_for_kind(kind)
-        # Export the rows on this chart: the active set, or all ten in that prototype.
-        export_table=sn.publication_table(f, chart_items)
+        # Export the rows on this chart: the active set, or all ten in the all-ten views.
+        export_table=publication_table(f, chart_items)
         chart_table=export_table
         _bind_statement(nav,kind,chart_items)
         # The statement (theme, wording, FAUSSE/VRAIE) always sits above the chart.
         if nav!=sn.NAV_CURRENT:
             st.caption(sn.COVERAGE_LINE)
         selected=_statement_select(chart_items,snapshot['labels'])
-        _statement_chart(chart_table,nav,selected)
+        if representation==jv.DIVERGING:
+            # The reading note below replaces the short axis caption.
+            _statement_chart(chart_table,nav,selected,axis_caption=False)
+        else:
+            st.plotly_chart(jv.figure(chart_table,representation),key='j_items',width='stretch',
+                            config={'displayModeBar':False})
+        st.markdown(jv.reading(representation))
         base_note(chart_table, len(full), len(f), 'items', 'misinformation', label='claim')
         exports.append(export_table.assign(view='Jugements par publication'))
     left,right=st.columns(2,gap='large')

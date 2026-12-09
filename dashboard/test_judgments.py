@@ -7,6 +7,7 @@ import pandas as pd
 from streamlit.testing.v1 import AppTest
 from data import HERE, estimate, filter_rows
 import judgments_data as jd
+import judgment_views as jv
 
 
 def check_judgment_bases(app, full, selected, compare=False):
@@ -60,6 +61,8 @@ def main():
     app.radio[0].set_value('3 · Jugements').run()
     assert not app.exception,str(app.exception)
     assert app.metric[0].value=='2 001'
+    assert any(jv.PROTOTYPE_NOTE in x.value for x in app.caption)
+    assert any('Comment lire ce graphique' in x.value and 'À gauche' in x.value for x in app.markdown)
     check_judgment_bases(app, f, f)
     check_hovers(app)
     app.selectbox(key='j_compare').select('Âge').run()
@@ -69,6 +72,22 @@ def main():
     app.radio(key='j_items_kind').set_value('Vraies').run()
     assert not app.exception
     assert any('Statut dans l’étude : VRAIE' in x.value for x in app.caption)
+    for view in jv.OPTIONS:
+        app.selectbox(key='j_representation').select(view).run()
+        assert not app.exception, (view, str(app.exception))
+        assert any('Comment lire ce graphique' in x.value for x in app.markdown)
+        shows_kind = any(r.key == 'j_items_kind' for r in app.radio)
+        if view == jv.ACCEPTED:
+            assert not shows_kind
+            assert len(app.selectbox(key='j_read_item').options) == 10
+        else:
+            assert shows_kind
+            assert len(app.selectbox(key='j_read_item').options) == 3
+    app.selectbox(key='j_representation').select(jv.STACKED).run()
+    assert any('ordre fixe' in x.value for x in app.markdown)
+    assert not any('À gauche' in x.value for x in app.markdown)
+    app.selectbox(key='j_representation').select(jv.DIVERGING).run()
+    assert not app.exception
     app.radio(key='j_certainty_kind').set_value('Vraies').run()
     app.toggle(key='j_first_criterion').set_value(True).run()
     assert not app.exception
@@ -99,7 +118,8 @@ def main():
                       'Rank 1 criteria sum to 100%; raw/total criteria routing verified in preparation',
                       'Small/empty groups suppress percentages',
                       'Rendered total, filtered, valid and group bases match counts under default and restrictive filters',
-                      'AppTest panel navigation, age comparison, true/false selectors, criterion toggle, source filter, small group, reset'],
+                      'AppTest panel navigation, age comparison, true/false selectors, criterion toggle, source filter, small group, reset',
+                      'Prototype representation control switches diverging, stacked, accuracy and accepted-share views'],
             'browser_visual_review':'Not performed; prior Windows Computer Use URL restriction remains unverified.'}
     (HERE/'test_judgments_results.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print(json.dumps(result,indent=2))
