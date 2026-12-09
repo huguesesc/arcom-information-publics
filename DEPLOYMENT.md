@@ -19,3 +19,12 @@ Le fichier `requirements.txt` à la racine du dépôt installe l'environnement t
 L'application est publique dès qu'elle est déployée. Les données utilisées sont des bases anonymisées déjà publiées sur data.gouv.fr. Après le premier déploiement, le lien de l'application ressemble à `https://<nom>.streamlit.app`.
 
 Si le téléchargement ou la vérification SHA256 échoue, l'application s'arrête avec un message d'erreur explicite et ne sert pas de résultats non vérifiés.
+
+## Deuxième application : tableau de bord ARCOM (`dashboard/app_arcom.py`)
+
+Cette application suit la note d’information (L’essentiel, Constat, Problème, Recommandations R1–R4, Sources et méthode). Elle utilise les mêmes données vérifiées que `app_note.py`, plus les tableaux agrégés de `dashboard/data_longues/` (déjà dans Git). Pour lui donner son propre lien, créer une nouvelle application sur share.streamlit.io avec les mêmes réglages que ci-dessus, sauf :
+
+| Paramètre | Valeur |
+|---|---|
+| Main file path | `dashboard/app_arcom.py` |
+| App URL | un sous-domaine au choix (par exemple `arcom-tableau-de-bord`) |
