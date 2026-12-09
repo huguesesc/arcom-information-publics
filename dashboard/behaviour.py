@@ -1,6 +1,9 @@
 import pandas as pd
 import streamlit as st
+from bases import base_note
+from hover import metadata
 from data import EDUCATION,CHANNELS,filter_rows,estimate
+from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
 from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
                        render_sentence, sidebar_control)
@@ -27,6 +30,7 @@ def show(bars):
     st.subheader('Vérifier, réagir et partager')
     st.caption('ARCOM · 14–26 novembre 2025 · Comportements déclarés · Résultats pondérés')
     st.info('L’exposition concerne les médias et Internet en général. Elle n’est pas attribuée au canal préféré. Les réponses décrivent des déclarations, pas des actions observées.')
+    metric_rows=[]
     cols=st.columns(3)
     headline_specs = [('Exposition au moins hebdomadaire','FAKE1',[1,2,3]),
                       ('Vérifient toujours avant partage','FAKE3B',[1]),
@@ -35,7 +39,9 @@ def show(bars):
     for col,(label,field,codes) in zip(cols, headline_specs):
         result=estimate(f,field,codes)
         headlines.append((label, field, codes, result))
+        metric_rows.append(dict(channel=label, **result))
         col.metric(label,'Base insuffisante' if result['percent'] is None else f"{result['percent']:.1f} %")
+    base_note(pd.DataFrame(metric_rows), len(full), len(f), 'FAKE1', 'misinformation')
     headline_table=pd.DataFrame([dict(label=label, **result) for label, _, _, result in headlines])
     reference=None
     if narrative_mode==MODE_COMPARE and filters_active(age, edu, gender, source):
@@ -57,13 +63,33 @@ def show(bars):
             with col,st.container(border=True):
                 st.subheader(title);st.caption(note)
                 table=pd.DataFrame([dict(channel=label,**estimate(f,field,[code])) for code,label in labels.items()])
+                table=metadata(table, field, 'misinformation', field)
                 bars(table,'channel',key='b_'+field)
-                st.caption(f'Base valide : n={int(f[field].notna().sum())} ; hors base / absences : {int(f[field].isna().sum())}.')
+                base_note(table, len(full), len(f), field, 'misinformation',
+                          missing=int(f[field].isna().sum()))
                 exports.append(table.assign(indicator=field))
     with st.expander('Sources et résultats filtrés'):
         st.markdown(f'[ARCOM — Les Français et les fausses informations]({jd.URL})')
         st.write('FAKE1 : exposition ; FAKE2 : réaction principale ; FAKE3 : partage antérieur ; FAKE3B : vérification. Poids POIDS. Base totale diffusée : 2 001 personnes ; base réaction : 1 931 avant filtres. Enquête distincte des baromètres des panneaux 1 et 2.')
-        st.download_button('Télécharger les résultats filtrés',pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),'verification_partage.csv','text/csv')
+        layout=prototype_layout('b_layout')
+        download_pair(
+            'Télécharger les résultats filtrés',
+            pd.concat(exports).to_csv(index=False).encode('utf-8-sig'),
+            'verification_partage.csv',
+            xlsx_key='b_xlsx', xlsx_name='verification_partage.xlsx',
+            exports=exports, layout=layout,
+            panel_title='Vérification et partage',
+            filters={'Âge': age, 'Niveau d’études': edu, 'Genre': gender, 'Canal préféré': source},
+            sources=[('ARCOM — Les Français et les fausses informations', jd.URL)],
+            fieldwork='14–26 novembre 2025. Enquête en ligne, 15 ans et plus.',
+            weighting='POIDS',
+            prepared_utc=snapshot['prepared_utc'],
+            caveats=[
+                'Comportements déclarés, pas des actions observées.',
+                'L’exposition concerne les médias et Internet en général. Elle n’est pas attribuée au canal préféré.',
+                'FAKE2 (réaction) uniquement parmi les personnes exposées. Base réaction : 1 931 avant filtres.',
+                'Enquête distincte des baromètres des panneaux 1 et 2. Base totale diffusée : 2 001 personnes.',
+            ])
     @st.fragment(run_every=60)
     def monitor():
         try:

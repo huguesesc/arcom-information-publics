@@ -1,5 +1,7 @@
 """Meaningful calculation and application checks; no browser automation."""
 import json
+from hover_checks import check_hovers
+from base_checks import check_base_notes
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +9,44 @@ import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 import data
+
+
+def check_channel_bases(app, frames, filtered):
+    current = filtered['2025']
+    def spec(year, n, condition='sans condition supplémentaire', missing=None):
+        return (len(frames[year]), len(filtered[year]), n,
+                'POIDS03' if year == '2023' else 'POIDS', condition, missing)
+    check_base_notes(app, [
+        spec('2025', int(current.channel_1.notna().sum())),
+        spec('2025', int(current.preferred.notna().sum()),
+             'Personnes s’informant régulièrement dans le filtre ; réponses valides',
+             int(current.preferred.isna().sum())),
+        spec('2025', int(current.platform_1.notna().sum())),
+        spec('2025', int((current.channel_2.notna() & current.channel_7.notna()).sum())),
+        *[spec(y, int(filtered[y].channel_1.notna().sum())) for y in ['2023', '2025']],
+    ])
+
+
+def check_format_bases(app, frames, filtered, compare=False):
+    old, recent = filtered['2023'], filtered['2025']
+    def spec(year, n, condition='sans condition supplémentaire'):
+        return (len(frames[year]), len(filtered[year]), n,
+                'POIDS03' if year == '2023' else 'POIDS', condition, None)
+    preferred = int(old.format_1.notna().sum())
+    if compare:
+        preferred = {age: len(group) for age, group in old.groupby('age', sort=True)}
+        if not preferred:
+            preferred = {'Aucun groupe': 0}
+    routing = 'Personnes du filtre privilégiant ce format ; réponses valides'
+    youtube = 'Répondants du filtre à la question sur l’information via YouTube'
+    labels = {1: 'Audio / son', 2: 'Écrit', 3: 'Vidéo'}
+    check_base_notes(app, [
+        spec('2023', preferred),
+        spec('2023', {label: int(old[f'length_{i}'].notna().sum()) for i, label in labels.items()}, routing),
+        spec('2023', {labels[i]: int(old[f'live_{i}'].notna().sum()) for i in [1, 3]}, routing),
+        spec('2025', int(recent.youtube_discovery.notna().sum()), youtube),
+        spec('2025', {'YouTube': int(recent.youtube_length.notna().sum())}, youtube),
+    ])
 
 
 def main():
@@ -80,24 +120,45 @@ def main():
     assert not app.exception, str(app.exception)
     assert any('133 personnes' in x.value for x in app.caption)
     assert app.metric[0].value == '3 377'
+    check_channel_bases(app, frames, frames)
+    check_hovers(app)
     app.selectbox(key='age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
+    next(r for r in app.radio if r.label == 'Fréquence d’usage').set_value('Au moins hebdomadaire').run()
+    check_hovers(app)
     assert app.metric[0].value == str(len(data.filter_rows(frames['2025'], age='15–24 ans')))
+    check_hovers(app)
     app.selectbox(key='gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
+    check_hovers(app)
     assert any('Base 2025 insuffisante' in x.value for x in app.warning)
+    restrictive = {y: data.filter_rows(f, age='15–24 ans', gender='Non binaire') for y, f in frames.items()}
+    check_channel_bases(app, frames, restrictive)
     app.button[0].click().run()  # reset
     assert app.metric[0].value == '3 377'
     app.radio[0].set_value('2 · Formats').run()
     assert not app.exception, str(app.exception)
     assert app.metric[0].value == '3 346'
-    assert any('fin 2023' in x.value for x in app.info)
+    assert not any('fin 2023' in getattr(x, 'value', '') for x in app.info)
+    assert any('fin 2023' in x.value and 'juin–juillet 2025' in x.value for x in app.caption)
+    check_format_bases(app, frames, frames)
+    check_hovers(app)
     app.toggle(key='format_age_comparison').set_value(True).run()
+    check_format_bases(app, frames, frames, compare=True)
+    check_hovers(app)
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
+    check_format_bases(app, frames, restrictive, compare=True)
+    app.toggle(key='format_age_comparison').set_value(False).run()
+    check_format_bases(app, frames, restrictive)
     app.button[0].click().run()
     assert app.metric[0].value == '3 346'
     app.radio[0].set_value('1 · Canaux et plateformes').run()
@@ -108,12 +169,13 @@ def main():
     app.radio[0].set_value('4 · Vérification et partage').run()
     assert not app.exception, str(app.exception)
     assert app.metric[1].value == '25.0 %'
-    assert any('n=2001' in x.value for x in app.caption)
+    assert any('Public filtré : N=2001' in x.value for x in app.caption)
     report = {'status': 'passed', 'rows': {y: len(f) for y, f in frames.items()},
               'published_daily_benchmarks': 9,
               'checks': ['Independent weighted raw-code reconciliation (9 channels)',
                          'Weekly >= daily, age partitions and filtered denominator checks',
                          'Empty and small bases suppressed',
+                         'Rendered total, filtered, valid, conditional and historical bases match counts under default and restrictive filters',
                          'Failed refresh preserves last valid snapshot',
                          'Format choices independently weighted from raw multiple-response columns',
                          'Length and live/replay routing matches format selection exactly',

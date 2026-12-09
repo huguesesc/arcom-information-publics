@@ -1,0 +1,16 @@
+# Repository-root Streamlit config (Community Cloud reads this file, not
+# dashboard/.streamlit/). Do not set server.address here: Cloud must bind
+# publicly. Local Windows launch still passes --server.address 127.0.0.1.
+
+[theme]
+primaryColor = "#12796C"
+backgroundColor = "#FAFBFA"
+secondaryBackgroundColor = "#EEF3F0"
+textColor = "#233B35"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true

@@ -1,10 +1,28 @@
 """Calculation, routing and live Streamlit execution checks for panel 3."""
 import json
+from hover_checks import check_hovers
+from base_checks import check_base_notes
 import numpy as np
 import pandas as pd
 from streamlit.testing.v1 import AppTest
 from data import HERE, estimate, filter_rows
 import judgments_data as jd
+
+
+def check_judgment_bases(app, full, selected, compare=False):
+    def spec(n):
+        return (len(full), len(selected), n, 'POIDS', 'sans condition supplémentaire', None)
+    # Adapter validation guarantees complete CRED/DEG responses; n counts people.
+    expected = [spec(int(selected.CRED_1.notna().sum()))]
+    if compare:
+        groups = {age: len(group)
+                  for age, group in selected.groupby('age', sort=False)}
+        if groups:
+            expected.append(spec(groups))
+    expected.extend([spec(int(selected.CRED_8.notna().sum())),
+                     spec(int((selected.CRED_8.notna() & selected.DEG_8.notna()).sum())),
+                     spec(int(selected.criterion_1.notna().sum()))])
+    check_base_notes(app, expected)
 
 
 def main():
@@ -42,7 +60,11 @@ def main():
     app.radio[0].set_value('3 · Jugements').run()
     assert not app.exception,str(app.exception)
     assert app.metric[0].value=='2 001'
+    check_judgment_bases(app, f, f)
+    check_hovers(app)
     app.selectbox(key='j_compare').select('Âge').run()
+    check_judgment_bases(app, f, f, compare=True)
+    check_hovers(app)
     assert not app.exception,str(app.exception)
     app.radio(key='j_items_kind').set_value('Vraies').run()
     assert not app.exception
@@ -50,13 +72,22 @@ def main():
     app.radio(key='j_certainty_kind').set_value('Vraies').run()
     app.toggle(key='j_first_criterion').set_value(True).run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='j_source').select('Télévision').run()
+    check_hovers(app)
     assert not app.exception and app.metric[0].value=='801'
     app.selectbox(key='j_age').select('15–24 ans').run()
     assert not app.exception
+    check_hovers(app)
     app.selectbox(key='j_gender').select('Non binaire').run()
+    check_hovers(app)
     assert not app.exception
     assert any('Base insuffisante' in x.value for x in app.warning)
+    selected = filter_rows(f, age='15–24 ans', gender='Non binaire')
+    selected = selected[selected.preferred.eq('Télévision')]
+    check_judgment_bases(app, f, selected, compare=True)
+    app.selectbox(key='j_compare').select('Aucune comparaison').run()
+    check_judgment_bases(app, f, selected)
     app.button(key='j_reset').click().run()
     assert not app.exception and app.metric[0].value=='2 001'
     app.radio[0].set_value('1 · Canaux et plateformes').run()
@@ -67,6 +98,7 @@ def main():
                       'Four judgment categories and four correctness/certainty states reconcile',
                       'Rank 1 criteria sum to 100%; raw/total criteria routing verified in preparation',
                       'Small/empty groups suppress percentages',
+                      'Rendered total, filtered, valid and group bases match counts under default and restrictive filters',
                       'AppTest panel navigation, age comparison, true/false selectors, criterion toggle, source filter, small group, reset'],
             'browser_visual_review':'Not performed; prior Windows Computer Use URL restriction remains unverified.'}
     (HERE/'test_judgments_results.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
