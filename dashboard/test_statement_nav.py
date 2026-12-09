@@ -148,10 +148,12 @@ def _numbers(frame):
     for items in (sn.FALSE_ITEMS, sn.TRUE_ITEMS, sn.ALL_ITEMS):
         built = sn.publication_table(frame, items)
         historical = _historical_rows(frame, items)
-        pd.testing.assert_frame_equal(built, historical)
-        assert list(built.columns) == [
+        pd.testing.assert_frame_equal(built[list(historical.columns)], historical)
+        assert list(built.columns)[:9] == [
             'item', 'claim', 'response', 'code', 'n', 'weight_base',
             'weight_numerator', 'percent', 'suppressed']
+        assert {'unit', 'question_code', 'question_label', 'survey', 'fieldwork',
+                'eligible_base', 'weighting'} <= set(built.columns)
         assert list(built.item.unique()) == list(items)
         assert list(built.loc[built.item == items[0], 'response']) == [
             'Inexacte', 'Plutôt inexacte', 'Plutôt exacte', 'Exacte']
@@ -185,7 +187,7 @@ def _numbers(frame):
         assert trace.marker.color == color
         assert trace.marker.opacity is None or trace.marker.opacity == 1
         custom = trace.customdata
-        assert len(custom[0]) == 2
+        assert len(custom[0]) == 9
     for plain_trace, high_trace in zip(plain.data, highlighted.data):
         _close(plain_trace.x, high_trace.x)
         assert list(plain_trace.y) == list(high_trace.y)
@@ -197,7 +199,7 @@ def _numbers(frame):
         assert all(value == 0 for i, value in enumerate(widths) if i != 3)
     clickable = sn.diverging_figure(table, selected=2, point_ids=True)
     assert list(clickable.data[0].ids)[1] == 'CRED_2_3'
-    assert clickable.data[0].customdata[1][2] == 2
+    assert clickable.data[0].customdata[1][-1] == 2
     grouped = sn.diverging_figure(sn.publication_table(frame, sn.ALL_ITEMS), selected=8, grouped=True)
     y = list(grouped.data[0].y)
     assert len(y) == 10
@@ -309,13 +311,13 @@ def _assert_chart_matches(app, table, selected=None, grouped=False, point_ids=Fa
         marker = got.get('marker') or {}
         if selected is None:
             assert marker.get('opacity') in (None, 1, 1.0)
-            assert len(custom[0]) == 2
+            assert len(custom[0]) == 9
         else:
             index = item_order.index(int(selected))
             opacities = _as_list(marker['opacity'])
             assert abs(opacities[index] - 1) < 1e-9
             assert all(abs(value - sn.DIM_OPACITY) < 1e-9 for i, value in enumerate(opacities) if i != index)
-            assert len(custom[0]) == (3 if point_ids else 2)
+            assert len(custom[0]) == (10 if point_ids else 9)
 
 
 def _assert_order(app, wording_above):
@@ -343,7 +345,7 @@ def _app(frame, labels):
     assert nav.value == 'Actuel'
     assert any(c.value == sn.PROTOTYPE_NOTE for c in app.caption)
     assert not any(sn.COVERAGE_LINE in (c.value or '') for c in app.caption)
-    _assert_order(app, wording_above=False)
+    _assert_order(app, wording_above=True)
     false_table = sn.publication_table(frame, sn.FALSE_ITEMS)
     _assert_chart_matches(app, false_table)
     _assert_csv_matches(app, frame, sn.FALSE_ITEMS)
@@ -414,7 +416,7 @@ def _app(frame, labels):
     assert not app.exception, str(app.exception)
     assert app.radio(key='j_items_kind').value == 'Fausses'
     assert not any(sn.COVERAGE_LINE in (c.value or '') for c in app.caption)
-    _assert_order(app, wording_above=False)
+    _assert_order(app, wording_above=True)
     # Stored kind is still Fausses, so a true statement selected on the all-ten chart is dropped.
     assert _selected_item(app) == 1
     _assert_chart_matches(app, false_table)
@@ -434,7 +436,7 @@ def main():
             'All ten statements reachable, ordered, with dictionary wording and FAUSSE/VRAIE status',
             'Kind switch resets a stale selection; the same click does not overwrite the list',
             'Chart values match estimate(); n<50 stays missing',
-            'AppTest: Actuel keeps wording under the chart; B/C put it above; all-ten hides the kind radio and exports all ten rows',
+            'AppTest: every option keeps the statement theme, wording and status above the chart; all-ten hides the kind radio and exports all ten rows',
         ],
     }
     print(json.dumps(result, indent=2, ensure_ascii=False))

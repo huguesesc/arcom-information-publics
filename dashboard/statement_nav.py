@@ -7,6 +7,8 @@ recompute them and does not impute a missing rate as zero.
 import pandas as pd
 import plotly.graph_objects as go
 from data import estimate
+from hover import customdata, metadata, template
+from palette import JUDGMENT, HOVERLABEL, TEXT
 import judgments_data as jd
 
 # Study assignment: CRED_1–7 false, CRED_8–10 true. Not a sample of all posts.
@@ -41,14 +43,14 @@ ROW_CODES = (
 )
 # Legend order of the diverging chart (unchanged).
 TRACE_CODES = (
-    (3, 'Plutôt inexacte', '#CF9E88'),
-    (4, 'Inexacte', '#A96348'),
-    (2, 'Plutôt exacte', '#83B5A8'),
-    (1, 'Exacte', '#12796C'),
+    (3, 'Plutôt inexacte', JUDGMENT['Plutôt inexacte']),
+    (4, 'Inexacte', JUDGMENT['Inexacte']),
+    (2, 'Plutôt exacte', JUDGMENT['Plutôt exacte']),
+    (1, 'Exacte', JUDGMENT['Exacte']),
 )
-HOVER = '%{y}<br>%{fullData.name} : %{customdata[0]:.1f} % · n=%{customdata[1]}<extra></extra>'
+HOVER = template('%{y}<br>%{fullData.name}')
 DIM_OPACITY = 0.35
-OUTLINE_COLOR = '#233B35'
+OUTLINE_COLOR = TEXT
 OUTLINE_WIDTH = 2
 
 
@@ -171,7 +173,7 @@ def item_from_point(point, items):
         return parsed
     custom = _get(point, 'customdata')
     if isinstance(custom, (list, tuple)) and len(custom) >= 3:
-        parsed = _coerce_item(custom[2])
+        parsed = _coerce_item(custom[-1])
         if parsed in allowed:
             return parsed
     return None
@@ -259,7 +261,8 @@ def publication_table(frame, items):
                 code=code,
                 **estimate(frame, f'CRED_{item}', [code]),
             ))
-    return pd.DataFrame(rows)
+    return metadata(pd.DataFrame(rows), 'items', 'misinformation',
+                    [f'CRED_{r["item"]}' for r in rows])
 
 
 def diverging_figure(table, selected=None, grouped=False, point_ids=False):
@@ -273,7 +276,7 @@ def diverging_figure(table, selected=None, grouped=False, point_ids=False):
         sub = table[table.code == code]
         signed = sub.percent * (-1 if code >= 3 else 1)
         y = [axis_label(int(i), True) for i in sub.item] if grouped else sub.claim
-        custom = sub[['percent', 'n']]
+        custom = customdata(sub)
         extra = {}
         if point_ids:
             custom = custom.copy()
@@ -306,6 +309,7 @@ def diverging_figure(table, selected=None, grouped=False, point_ids=False):
     else:
         legend = dict(orientation='h')
     fig.update_layout(
+        hoverlabel=HOVERLABEL,
         barmode='relative',
         height=max(280, n_items * 40 + 100) + legend_room,
         margin=dict(l=0, r=5, t=10 + legend_room, b=20),

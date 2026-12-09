@@ -1,6 +1,6 @@
 # Official dashboard data setup
 
-Run `python scripts/fetch_dashboard_data.py` from the repository root. It downloads only missing files and refuses changed files; `--verify-only` checks without downloading. No API key is required. Existing originals are never overwritten.
+Run `python scripts/fetch_dashboard_data.py` from the repository root. It downloads only missing files and refuses changed files; `--verify-only` checks without downloading. No API key is required. Existing originals are never overwritten. The Streamlit app calls the same function on startup when files or caches are missing, so a clean Streamlit Community Cloud deploy does not need a manual fetch step.
 
 These are pinned published releases, not a new-wave refresh. If a source changes, retain it separately and ask for methodological review.
 

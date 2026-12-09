@@ -1,0 +1,76 @@
+# Weekly read of the public data.gouv API.
+# Does not download microdata, does not commit, and does not open a pull request.
+# Exit 10 means a person must review the artifact before any manifest change.
+
+name: Data refresh check
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Query data.gouv
+        id: check
+        run: |
+          set +e
+          python scripts/check_data_updates.py --json > "$RUNNER_TEMP/data-refresh-report.json"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ] && [ "$code" -ne 10 ] && [ "$code" -ne 2 ]; then
+            echo "Code inattendu : $code"
+            exit "$code"
+          fi
+
+      - name: Upload JSON report
+        if: steps.check.outputs.code == '0' || steps.check.outputs.code == '10' || steps.check.outputs.code == '2'
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-refresh-report
+          path: ${{ runner.temp }}/data-refresh-report.json
+          if-no-files-found: error
+
+      - name: Note human review
+        if: steps.check.outputs.code == '10'
+        env:
+          REPORT: ${{ runner.temp }}/data-refresh-report.json
+        run: |
+          {
+            echo "## Revue humaine requise"
+            echo ""
+            echo "Le contrôle public data.gouv a trouvé des ressources nouvelles ou différentes du manifeste épinglé."
+            echo "Aucune microdonnée n'a été téléchargée. Ce workflow ne fait ni commit ni pull request."
+            echo "Conserver les fichiers actuellement épinglés. Mettre à jour \`data_sources.json\` ou \`scripts/data_refresh_known_resources.json\` seulement après revue, via une pull request relue par quelqu'un d'autre. Ajouter un identifiant au fichier de ressources connues n'est pas une promotion."
+            echo ""
+            python -c 'import json,os; r=json.load(open(os.environ["REPORT"],encoding="utf-8")); changed=[i["path"] for i in r.get("pinned") or [] if i.get("changes")]; known=[i["id"] for i in r.get("known_resources") or [] if i.get("changes")]; print("Ressources nouvelles :", len(r.get("new_resources") or [])); print("Épinglées à revoir :", ", ".join(changed) if changed else "aucune"); print("Connues à revoir :", ", ".join(known) if known else "aucune")'
+            echo ""
+            echo "Artefact : \`data-refresh-report\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Note API error
+        if: steps.check.outputs.code == '2'
+        run: |
+          {
+            echo "## Erreur API data.gouv"
+            echo ""
+            echo "Le contrôle n'a pas pu interroger l'API. Cela ne dit rien sur les fichiers épinglés. Aucun téléchargement."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail when review or API error
+        if: steps.check.outputs.code == '10' || steps.check.outputs.code == '2'
+        run: exit ${{ steps.check.outputs.code }}
