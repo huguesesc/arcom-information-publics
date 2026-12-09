@@ -17,7 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from hover import customdata, template
-from palette import NEUTRAL, CONNECTOR, WAVE, TEXT, HOVERLABEL, AGE, FALSE
+from palette import NEUTRAL, WAVE, TEXT, HOVERLABEL, AGE
 from data import AGES, SOURCE_URL, CACHE, load_snapshot
 import judgments_data as jd
 import judgments as J
@@ -163,17 +163,23 @@ def footer(extra=''):
 # ---------------------------------------------------------------- 1 · Migration
 GREY = '#8A8F8C'
 AGE_CHOICES = [nt.ALL_AGES] + AGES
+MODE_NOW = 'Aujourd’hui (2025)'
+MODE_EVOLUTION = 'Évolution 2023→2025'
+# Évolution : la couleur ne distingue que l’année (2025 = couleur unique de l’application).
+YEAR_COLORS = {'2023': WAVE['2023'], '2025': NEUTRAL}
 
 
-def simple_bars(table, key, color=NEUTRAL, label_col='row', highlight=(), keep_order=False):
-    """Barres horizontales simples : une barre par catégorie, pourcentage écrit au bout de la barre."""
+def simple_bars(table, key, color=NEUTRAL, label_col='row', keep_order=False):
+    """Barres horizontales simples : une barre par catégorie, pourcentage écrit au bout de la barre.
+
+    Toutes les barres ont la même couleur : la couleur ne sert pas à distinguer les catégories.
+    """
     if not keep_order:
         table = table.sort_values('percent', ascending=False, na_position='last', kind='stable')
     shown = table[table.percent.notna()]
     masked = table[table.percent.isna()]
-    colors = [FALSE if r in highlight else color for r in shown[label_col]]
     fig = go.Figure(go.Bar(
-        x=shown.percent, y=shown[label_col], orientation='h', marker_color=colors,
+        x=shown.percent, y=shown[label_col], orientation='h', marker_color=color, showlegend=False,
         text=[f'{fr(v)} %' for v in shown.percent], textposition='outside', cliponaxis=False,
         customdata=customdata(shown), hovertemplate=template()))
     fig.update_layout(**LAYOUT, height=max(220, 36 * len(table) + 70), bargap=0.35,
@@ -193,71 +199,77 @@ def pct(table, row):
 def show_migration():
     frames = barometer()
     st.subheader('Les jeunes s’informent d’abord sur les réseaux sociaux, leurs aînés devant la télévision')
-    st.caption('Baromètre ARCOM « Les Français et l’information » · une barre par canal, pourcentage pondéré')
+    st.caption('Baromètre ARCOM « Les Français et l’information » · barres horizontales, pourcentage pondéré')
 
-    f1, f2, _ = st.columns([2, 2, 3])
+    f1, f2, _ = st.columns([2, 3, 2])
     with f1:
         age = st.selectbox('Âge', AGE_CHOICES, index=1, key='m_age')
     with f2:
-        year = st.selectbox('Année de l’enquête', ['2025', '2023'], key='m_year')
-    frame = nt.select_age(frames[year], age)
+        mode = st.radio('Affichage du graphique 1.1', [MODE_NOW, MODE_EVOLUTION], horizontal=True, key='m_mode')
+    evolution = mode == MODE_EVOLUTION
     who = 'tous âges' if age == nt.ALL_AGES else age
-    st.caption(f'Public affiché : {who} · terrain {year} · n={len(frame)} personnes')
+    frame = nt.select_age(frames['2025'], age)
+    st.caption(f'Public affiché : {who} · n={len(frame)} personnes en 2025')
 
-    daily = nt.daily_channels(frame, year)
+    a23 = nt.daily_channels(nt.select_age(frames['2023'], age), '2023')
+    daily = nt.daily_channels(frame, '2025')
     left, right = st.columns(2, gap='large')
     with left, st.container(border=True):
         st.subheader('1.1 Canaux utilisés chaque jour pour s’informer')
-        st.caption('Plusieurs canaux possibles par personne.')
-        simple_bars(daily, 'note_daily', highlight=('Réseaux sociaux', 'Télévision'))
-        s, t = pct(daily, 'Réseaux sociaux'), pct(daily, 'Télévision')
-        if None not in (s, t):
-            lead = 'devant' if s > t else 'derrière'
-            st.markdown(f'**Lecture.** {who.capitalize()} ({year}) : {fr(s)} % s’informent chaque jour sur les réseaux sociaux, '
-                        f'{lead} la télévision ({fr(t)} %).')
-        if year == '2023':
-            st.caption('Terrain 2023 : 133 personnes n’ont pas répondu pour les canaux en ligne '
-                       '(dont les réseaux sociaux) ; ces barres portent sur les réponses valides.')
+        if not evolution:
+            st.caption('Plusieurs canaux possibles par personne · terrain 2025.')
+            simple_bars(daily, 'note_daily')
+            s, t = pct(daily, 'Réseaux sociaux'), pct(daily, 'Télévision')
+            if None not in (s, t):
+                lead = 'devant' if s > t else 'derrière'
+                st.markdown(f'**Lecture.** {who.capitalize()} (2025) : {fr(s)} % s’informent chaque jour sur les réseaux sociaux, '
+                            f'{lead} la télévision ({fr(t)} %).')
+        else:
+            st.caption('Deux barres par canal : 2023 et 2025 · plusieurs canaux possibles par personne.')
+            order23 = a23.assign(series='2023')
+            order25 = daily.assign(series='2025')
+            evo = pd.concat([order23, order25], ignore_index=True)
+            rows = list(daily.row)  # ordre 2025, du plus utilisé au moins utilisé
+            evo['row'] = pd.Categorical(evo.row, categories=rows, ordered=True)
+            evo = evo.sort_values(['row', 'series'], kind='stable')
+            evo['row'] = evo.row.astype(str)
+            grouped_bars(evo, ['2023', '2025'], YEAR_COLORS, 'note_daily_evo')
+            bits = []
+            for ch in list(daily.row):
+                v3, v5 = pct(a23, ch), pct(daily, ch)
+                if None not in (v3, v5):
+                    bits.append(f'{ch.lower()} {fr(v3)} % → {fr(v5)} %')
+            if bits:
+                st.markdown(f'**Évolution 2023 → 2025 ({who}), usage quotidien :** ' + ' ; '.join(bits) + '.')
+            st.caption('Comparaison indicative : deux enquêtes distinctes, saisons différentes. '
+                       'Terrain 2023 : 133 personnes n’ont pas répondu pour les canaux en ligne (médias uniquement en ligne, '
+                       'moteurs de recherche, portails d’actualité, réseaux sociaux, plateformes vidéo) ; ces barres portent sur les réponses valides. '
+                       'L’IA conversationnelle n’était pas proposée en 2023.')
 
-    exports = {'Canaux quotidiens': daily.assign(annee=year, age=age)}
+    exports = {'Canaux quotidiens 2025': daily.assign(annee='2025', age=age),
+               'Canaux quotidiens 2023': a23.assign(annee='2023', age=age)}
     with right, st.container(border=True):
         st.subheader('1.2 Canal préféré pour s’informer')
-        if year == '2025':
-            st.caption('Un seul canal préféré par personne · terrain 2025.')
-            pref = nt.preferred_channels(frame)
-            simple_bars(pref, 'note_pref', highlight=('Réseaux sociaux', 'Télévision'))
-            s, t = pct(pref, 'Réseaux sociaux'), pct(pref, 'Télévision')
-            if None not in (s, t):
-                st.markdown(f'**Lecture.** Les réseaux sociaux sont le canal préféré de {fr(s)} % '
-                            f'({who}) ; la télévision de {fr(t)} %.')
-            exports['Canal préféré 2025'] = pref.assign(age=age)
-        else:
-            st.info('Le canal préféré n’est demandé que dans l’enquête 2025. Choisissez 2025 dans le filtre « Année ».')
+        st.caption('Un seul canal préféré par personne · terrain 2025 seulement (question absente en 2023).')
+        pref = nt.preferred_channels(frame)
+        simple_bars(pref, 'note_pref')
+        s, t = pct(pref, 'Réseaux sociaux'), pct(pref, 'Télévision')
+        if None not in (s, t):
+            st.markdown(f'**Lecture.** Les réseaux sociaux sont le canal préféré de {fr(s)} % '
+                        f'({who}) ; la télévision de {fr(t)} %.')
+        exports['Canal préféré 2025'] = pref.assign(age=age)
 
-    if year == '2025':
-        with st.container(border=True):
-            st.subheader('1.3 Réseaux et plateformes utilisés chaque jour')
-            st.caption('Usage quotidien en général, tous motifs confondus, pas uniquement l’actualité · terrain 2025.')
-            plat = nt.platforms_daily(frame)
-            simple_bars(plat, 'note_plat')
-            top = plat[plat.percent.notna()].head(4)
-            if len(top):
-                st.markdown('**Lecture.** Les plus utilisées chaque jour (' + who + ') : '
-                            + ', '.join(f'{r.row} {fr(r.percent)} %' for r in top.itertuples()) + '.')
-            exports['Plateformes 2025'] = plat.assign(age=age)
+    with st.container(border=True):
+        st.subheader('1.3 Réseaux et plateformes utilisés chaque jour')
+        st.caption('Usage quotidien en général, tous motifs confondus, pas uniquement l’actualité · terrain 2025 seulement.')
+        plat = nt.platforms_daily(frame)
+        simple_bars(plat, 'note_plat')
+        top = plat[plat.percent.notna()].head(4)
+        if len(top):
+            st.markdown('**Lecture.** Les plus utilisées chaque jour (' + who + ') : '
+                        + ', '.join(f'{r.row} {fr(r.percent)} %' for r in top.itertuples()) + '.')
+        exports['Plateformes 2025'] = plat.assign(age=age)
 
-    # Évolution : comparaison simple par le filtre Année, en texte sous les graphiques.
-    a23 = nt.daily_channels(nt.select_age(frames['2023'], age), '2023')
-    a25 = nt.daily_channels(nt.select_age(frames['2025'], age), '2025')
-    bits = []
-    for ch in ['Télévision', 'Radio / podcasts', 'Presse']:
-        v3, v5 = pct(a23, ch), pct(a25, ch)
-        if None not in (v3, v5):
-            bits.append(f'{ch.lower()} {fr(v3)} % → {fr(v5)} %')
-    if bits:
-        st.markdown(f'**Évolution 2023 → 2025 ({who}), usage quotidien :** ' + ' ; '.join(bits) + '. '
-                    'Comparaison indicative : deux enquêtes distinctes, saisons différentes. '
-                    'Changez l’année dans le filtre pour voir les barres de chaque enquête.')
     csv_button('Télécharger les chiffres affichés (CSV)', exports, 'migration.csv', 'note_csv_1')
     footer(f'Source : [ARCOM — baromètre]({SOURCE_URL}).')
 
@@ -328,7 +340,7 @@ def grouped_bars(table, order, colors, key):
     for label in order:
         sub = table[(table.series == label) & table.percent.notna()]
         fig.add_trace(go.Bar(x=sub.percent, y=sub.row, orientation='h', name=label,
-            marker_color=colors.get(label, NEUTRAL),
+            marker_color=colors.get(label, NEUTRAL) if len(order) > 1 else NEUTRAL,
             text=[f'{fr(v)} %' for v in sub.percent], textposition='outside', cliponaxis=False,
             customdata=customdata(sub), hovertemplate=template('%{y}<br>%{fullData.name}')))
     rows = list(dict.fromkeys(table.row))
@@ -336,7 +348,7 @@ def grouped_bars(table, order, colors, key):
         height=max(260, 34 * len(rows) * len(order) + 90),
         xaxis=dict(range=[0, 100], ticksuffix=' %', tickvals=[0, 25, 50, 75, 100]),
         yaxis=dict(autorange='reversed', categoryorder='array', categoryarray=rows, automargin=True),
-        legend=dict(orientation='h', y=1.04, yanchor='bottom'))
+        legend=dict(orientation='h', y=1.04, yanchor='bottom'), showlegend=len(order) > 1)
     fig.update_layout(margin=dict(l=0, r=60, t=30, b=20))
     st.plotly_chart(fig, width='stretch', key=key, config={'displayModeBar': False})
 

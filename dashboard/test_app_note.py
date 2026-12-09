@@ -97,6 +97,7 @@ def main():
     page1_and_page3_filters()
     stale_cache_is_rebuilt()
     cloud_style_load()
+    single_colour_bars()
     print('test_app_note OK')
 
 
@@ -110,24 +111,35 @@ def charts(app):
 
 
 def page1_and_page3_filters():
-    # Rubrique 1 : barres horizontales simples + filtres âge et année
-    for year in ['2025', '2023']:
+    # Rubrique 1 : barres horizontales simples + filtre âge + bouton Aujourd’hui / Évolution
+    for mode in ['Aujourd’hui (2025)', 'Évolution 2023→2025']:
         for age in ['Tous âges', '15–24 ans', '25–34 ans', '35 ans et plus']:
             app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
-            app.selectbox(key='m_year').set_value(year)
+            app.radio(key='m_mode').set_value(mode)
             app.selectbox(key='m_age').set_value(age)
             app.run()
-            assert not app.exception, (year, age, str(app.exception))
+            assert not app.exception, (mode, age, str(app.exception))
             kinds = charts(app)
-            assert kinds and all(t == 'bar' and o == 'h' for chart in kinds for t, o in chart), (year, age, kinds)
-            assert len(kinds) == (3 if year == '2025' else 1), (year, age, len(kinds))
-            t = texts(app)
-            assert f'terrain {year}' in t
+            assert len(kinds) == 3, (mode, age, len(kinds))
+            assert all(t == 'bar' and o == 'h' for chart in kinds for t, o in chart), (mode, age, kinds)
+            specs = specs_of(app)
+            if mode.startswith('Évolution'):
+                names = [t.get('name') for t in specs[0]['data']]
+                assert names == ['2023', '2025'], (age, names)
+                assert len({trace_colors(t)[0] for t in specs[0]['data']}) == 2, 'une couleur par année'
+                assert specs[0]['layout'].get('showlegend') is True
+                assert '133 personnes' in texts(app)
+            else:
+                assert len(specs[0]['data']) == 1
     app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
     assert app.selectbox(key='m_age').value == '15–24 ans', 'âge par défaut : 15–24 ans'
+    assert app.radio(key='m_mode').value == 'Aujourd’hui (2025)', 'mode par défaut : aujourd’hui'
+    assert not [s for s in app.selectbox if s.key == 'm_year'], 'le filtre Année est remplacé par le bouton'
     t = texts(app)
-    for needle in ['65,8 %', '42,6 %', '42,5 %', '45,7 % → 42,6 %', '75,4 %']:
+    for needle in ['65,8 %', '42,6 %', '42,5 %', '75,4 %', '2025 seulement']:
         assert needle in t, ('rubrique 1 par défaut', needle)
+    app.radio(key='m_mode').set_value('Évolution 2023→2025').run()
+    assert '65,1 % → 65,8 %' in texts(app) and '45,7 % → 42,6 %' in texts(app)
     # les barres sont triées, la plus grande en haut
     daily = nt.daily_channels(pd.DataFrame(load_snapshot()['waves']['2025']), '2025')
     assert daily.percent.is_monotonic_decreasing
@@ -204,6 +216,55 @@ print('cloud-style load OK')
         res = subprocess.run([sys.executable, '-c', code], cwd=clone, capture_output=True, text=True, timeout=600)
         assert res.returncode == 0, res.stdout[-1500:] + res.stderr[-2500:]
         assert 'cloud-style load OK' in res.stdout
+
+
+def specs_of(app):
+    return [json.loads(c.proto.spec) for c in app.get('plotly_chart')]
+
+
+def trace_colors(trace):
+    """Couleurs de remplissage d’une trace (liste si une couleur par barre)."""
+    c = trace.get('marker', {}).get('color')
+    if isinstance(c, list):
+        return sorted(set(c))
+    return [c] if c else ['(défaut)']
+
+
+def single_colour_bars():
+    """Barres d’une seule couleur quand la couleur ne porte pas d’information ; exceptions documentées."""
+    NEUTRAL = '#12796C'
+    # Rubrique 1, mode aujourd’hui : 3 graphiques, une couleur
+    app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+    for spec in specs_of(app):
+        assert all(trace_colors(t) == [NEUTRAL] for t in spec['data']), [trace_colors(t) for t in spec['data']]
+    # Rubrique 1, évolution : chart 0 = une couleur par année ; 1.2 et 1.3 une couleur
+    app.radio(key='m_mode').set_value('Évolution 2023→2025').run()
+    specs = specs_of(app)
+    assert [t.get('name') for t in specs[0]['data']] == ['2023', '2025']
+    for spec in specs[1:]:
+        assert all(trace_colors(t) == [NEUTRAL] for t in spec['data'])
+    # Rubrique 2 : le graphique des jugements corrects distingue vraies / fausses publications (2 couleurs, légende utile)
+    app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+    app.radio[0].set_value(PAGES[1]).run()
+    specs = specs_of(app)
+    bar_charts = [sp for sp in specs if any(t.get('type') == 'bar' for t in sp['data'])]
+    assert len(bar_charts) == 1
+    cols = {c for t in bar_charts[0]['data'] for c in trace_colors(t)}
+    assert len(cols) == 2, cols
+    # Rubrique 3 : bandeaux côte à côte = couleurs par étiquette ; un seul choix = une couleur, sans légende
+    app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+    app.radio[0].set_value(PAGES[2]).run()
+    specs = specs_of(app)
+    assert len({c for t in specs[1]['data'] for c in trace_colors(t)}) == 2
+    for spec in [specs[0]] + specs[2:]:
+        assert all(trace_colors(t) == [NEUTRAL] for t in spec['data']), [trace_colors(t) for t in spec['data']]
+    for labels in [['Note de la communauté'], []]:
+        app = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=180).run()
+        app.radio[0].set_value(PAGES[2]).run()
+        app.multiselect(key='r_labels').set_value(labels).run()
+        spec = specs_of(app)[1]
+        assert all(trace_colors(t) == [NEUTRAL] for t in spec['data'])
+        assert spec['layout'].get('showlegend') is False
 
 
 if __name__ == '__main__':
