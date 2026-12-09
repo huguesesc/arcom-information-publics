@@ -17,6 +17,36 @@ div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:12px}
 </style>''', unsafe_allow_html=True)
 
 
+@st.cache_resource(show_spinner=False)
+def prepare_cloud_data():
+    from bootstrap import prepare_local_data
+    return prepare_local_data()
+
+
+def ensure_official_data():
+    """Download, verify and cache official files once per container."""
+    from bootstrap import needs_preparation
+    error_intro = (
+        "Impossible de préparer les données officielles. "
+        "Vérifiez que l'application peut télécharger les fichiers data.gouv.fr "
+        "et que leur empreinte SHA256 correspond à data_sources.json."
+    )
+    try:
+        if needs_preparation():
+            with st.status('Préparation des données officielles ARCOM…', expanded=True) as status:
+                status.write('Téléchargement, vérification SHA256 et construction des caches…')
+                prepare_cloud_data()
+                status.update(label='Données officielles prêtes', state='complete')
+        else:
+            prepare_cloud_data()
+    except Exception as exc:
+        st.error(f'{error_intro}\n\n{exc}')
+        st.stop()
+
+
+ensure_official_data()
+
+
 def bars(table, label, color='#12796C', key=None):
     shown = table[table.percent.notna()].sort_values('percent')
     fig = go.Figure(go.Bar(x=shown.percent, y=shown[label], orientation='h',
