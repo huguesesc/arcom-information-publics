@@ -5,6 +5,8 @@ Wildcards denote response slots in the multiple-response files.
 """
 from textwrap import wrap
 
+WRAP = 68
+
 
 WAVES = {
     '2023': ('Baromètre · édition 2024', '22 novembre–20 décembre 2023', 'POIDS03'),
@@ -49,20 +51,20 @@ def customdata(table):
     display = table[COLUMNS].copy()
     for column in ['question_label', 'eligible_base']:
         display[column] = display[column].map(
-            lambda value: '<br>'.join(wrap(value, width=38, break_long_words=False,
+            lambda value: '<br>'.join(wrap(value, width=WRAP, break_long_words=False,
                                           break_on_hyphens=False)))
     return display
 
 
 def template(title='%{y}'):
-    return (title + '<br>%{customdata[0]:.1f} %{customdata[2]}'
-            '<br>Question : %{customdata[3]}'
-            '<br>%{customdata[4]}'
-            '<br>%{customdata[5]}'
-            '<br>Terrain : %{customdata[6]}'
-            '<br>Base : %{customdata[7]}'
-            '<br>n valide non pondéré : %{customdata[1]}'
-            '<br>Pondération : %{customdata[8]}<extra></extra>')
+    # Bold value first, then compact metadata lines; no early wrap.
+    return ('<b>%{customdata[0]:.1f} %{customdata[2]}</b><br>' + title
+            + '<br>Question : %{customdata[3]}'
+            + '<br>%{customdata[4]}'
+            + '<br>%{customdata[5]} · Terrain : %{customdata[6]}'
+            + '<br>Base : %{customdata[7]}'
+            + '<br>n valide non pondéré : %{customdata[1]} · Pondération : %{customdata[8]}'
+            + '<extra></extra>')
 
 
 def channel_metadata(table, wave):

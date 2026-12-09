@@ -50,11 +50,14 @@ def check_hovers(app):
                 continue  # Decorative history connectors have no hover.
             hover = trace['hovertemplate']
             assert all(f'customdata[{i}]' in hover for i in range(len(COLUMNS)))
-            assert '<br>n valide non pondéré : %{customdata[1]}' in hover
-            assert '<br>Question : %{customdata[3]}<br>%{customdata[4]}' in hover
-            assert '<br>%{customdata[5]}<br>Terrain : %{customdata[6]}' in hover
-            assert '<br>Base : %{customdata[7]}<br>' in hover
-            assert '<br>Pondération : %{customdata[8]}' in hover
+            assert '<b>%{customdata[0]:.1f} %{customdata[2]}</b>' in hover
+            assert 'n valide non pondéré : %{customdata[1]}' in hover
+            assert 'Question : %{customdata[3]}' in hover
+            assert '%{customdata[4]}' in hover
+            assert '%{customdata[5]}' in hover
+            assert 'Terrain : %{customdata[6]}' in hover
+            assert 'Base : %{customdata[7]}' in hover
+            assert 'Pondération : %{customdata[8]}' in hover
             rows = trace['customdata']
             xs = array(trace['x'])
             assert len(rows) == len(xs)
@@ -64,8 +67,9 @@ def check_hovers(app):
                 assert fieldwork in ['22 novembre–20 décembre 2023',
                                     '16 juin–23 juillet 2025', '14–26 novembre 2025']
                 assert weighting in ['POIDS', 'POIDS03']
-                assert all(len(line) <= 45 for line in ('Base : ' + base).split('<br>'))
-                assert all(len(line) <= 45 for line in label.split('<br>'))
+                # Wrapped at 68 characters; the 'Base : ' prefix only lengthens the first line.
+                assert all(len(line) <= 80 for line in ('Base : ' + base).split('<br>'))
+                assert all(len(line) <= 68 for line in label.split('<br>'))
                 candidates = exported[exported.n.eq(n)]
                 for column, value in zip(COLUMNS[2:], row[2:]):
                     plain = value.replace('<br>', ' ')

@@ -141,7 +141,8 @@ def main():
     app.radio[0].set_value('2 · Formats').run()
     assert not app.exception, str(app.exception)
     assert app.metric[0].value == '3 346'
-    assert any('fin 2023' in x.value for x in app.info)
+    assert not any('fin 2023' in getattr(x, 'value', '') for x in app.info)
+    assert any('fin 2023' in x.value and 'juin–juillet 2025' in x.value for x in app.caption)
     check_format_bases(app, frames, frames)
     check_hovers(app)
     app.toggle(key='format_age_comparison').set_value(True).run()
