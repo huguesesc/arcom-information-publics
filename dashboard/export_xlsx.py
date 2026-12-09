@@ -5,6 +5,7 @@ rates, weights, bases or the n < 50 mask.
 shortcut: no PDF and no chart images — kaleido is not installed; add them only
 after the team settles D5 (see EXPORT_PROTOTYPE.md).
 """
+import os
 from datetime import datetime
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -34,6 +35,7 @@ RAW_DATA_LINE = (
 )
 PROTOTYPE_CAPTION = "Prototype — choix d'équipe en attente"
 XLSX_LABEL = 'Télécharger le classeur formaté (XLSX · prototype)'
+XLSX_LABEL_NOTE = 'Télécharger le classeur Excel (XLSX)'
 XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 _FORBIDDEN = set(r':\/?*[]')
 _HEADER_FILL = PatternFill('solid', fgColor='12796C')
@@ -170,7 +172,7 @@ def _write_readme(ws, *, panel_title, filters, sources, fieldwork, weighting, pr
     generated = datetime.now(ZoneInfo('Europe/Paris')).strftime('%Y-%m-%d %H:%M:%S %Z')
     ws['A1'] = panel_title
     ws['A1'].font = _TITLE_FONT
-    ws['A2'] = PROTOTYPE_CAPTION
+    ws['A2'] = None if os.environ.get('NOTE_MODE') == '1' else PROTOTYPE_CAPTION
     ws['A2'].font = Font(name='Arial', italic=True, size=11, color='6C8579')
     rows = [
         ('Généré (Europe/Paris)', generated),
@@ -236,7 +238,10 @@ def build_workbook(exports, *, panel_title, filters, sources, fieldwork, weighti
 
 def prototype_layout(key):
     """Expander control. Default matches one sheet per view."""
+    import os
     import streamlit as st
+    if os.environ.get('NOTE_MODE') == '1':
+        return DEFAULT_LAYOUT
     st.caption(PROTOTYPE_CAPTION)
     label = st.radio(
         'Présentation du classeur',
@@ -251,13 +256,14 @@ def prototype_layout(key):
 
 def download_pair(csv_label, csv_data, csv_name, *, xlsx_key, xlsx_name, exports, layout, **meta):
     """CSV unchanged, formatted workbook beside it."""
+    import os
     import streamlit as st
     left, right = st.columns(2)
     with left:
         st.download_button(csv_label, csv_data, csv_name, 'text/csv')
     with right:
         st.download_button(
-            XLSX_LABEL,
+            XLSX_LABEL_NOTE if os.environ.get('NOTE_MODE') == '1' else XLSX_LABEL,
             build_workbook(exports, layout=layout, **meta),
             xlsx_name,
             XLSX_MIME,

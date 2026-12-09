@@ -118,8 +118,15 @@ def explanatory_text(table, *, mode, audience, subject=None, reference=None, kin
     return _finish(body)
 
 
+def note_mode():
+    import os
+    return os.environ.get('NOTE_MODE') == '1'
+
+
 def sidebar_control():
     import streamlit as st
+    if note_mode():
+        return MODE_NONE
     mode = st.selectbox(CONTROL_LABEL, list(MODES), key='narrative_mode')
     st.caption(PROTOTYPE_LABEL)
     return mode
