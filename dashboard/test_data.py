@@ -125,7 +125,7 @@ def main():
     app.selectbox(key='age').select('15–24 ans').run()
     assert not app.exception
     check_hovers(app)
-    app.radio[1].set_value('Au moins hebdomadaire').run()
+    next(r for r in app.radio if r.label == 'Fréquence d’usage').set_value('Au moins hebdomadaire').run()
     check_hovers(app)
     assert app.metric[0].value == str(len(data.filter_rows(frames['2025'], age='15–24 ans')))
     check_hovers(app)

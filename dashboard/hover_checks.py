@@ -20,7 +20,9 @@ def check_hovers(app):
     original = st.download_button
 
     def capture(label, data, *args, **kwargs):
-        downloads.append(pd.read_csv(BytesIO(data)))
+        mime = args[1] if len(args) > 1 else kwargs.get('mime')
+        if mime == 'text/csv':  # skip the XLSX export (checked in test_export.py)
+            downloads.append(pd.read_csv(BytesIO(data)))
         return original(label, data, *args, **kwargs)
 
     with patch.object(st, 'download_button', side_effect=capture):
