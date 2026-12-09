@@ -4,14 +4,15 @@ import plotly.graph_objects as go
 import streamlit as st
 from bases import base_note
 from hover import metadata, acceptance_metadata, customdata, template
-from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVERLABEL
+from palette import NEUTRAL, POST_STATUS, POST_SYMBOL, JUDGMENT, CERTAINTY, HOVERLABEL, TEXT
 from data import EDUCATION, CHANNELS, filter_rows, estimate
 from export_xlsx import download_pair, prototype_layout
 import judgments_data as jd
 import judgment_views as jv
 import statement_nav as sn
 import os
-NOTE_MODE = os.environ.get('NOTE_MODE') == '1'
+def note_mode():
+    return os.environ.get('NOTE_MODE') == '1'
 from narrative import (MODE_COMPARE, audience_phrase, explanatory_text, filters_active,
                        render_sentence, sidebar_control)
 
@@ -64,6 +65,60 @@ def _statement_chart(table, nav, selected, axis_caption=True):
     if nav == sn.NAV_ALL:
         st.caption('Prototype — dix publications sur un graphique : Fausses (7), puis Vraies (3).')
 
+
+
+CORRECT_FALSE = 'Publications fausses jugées fausses'
+CORRECT_TRUE = 'Publications vraies jugées vraies'
+CORRECT_STATUS = {CORRECT_FALSE: POST_STATUS['Publications fausses'], CORRECT_TRUE: POST_STATUS['Publications vraies']}
+CORRECT_SYMBOL = {CORRECT_FALSE: POST_SYMBOL['Publications fausses'], CORRECT_TRUE: POST_SYMBOL['Publications vraies']}
+
+
+def _correct(frame, item):
+    # False posts (1-7): correct = judged "plutôt inexacte"/"inexacte" (CRED 3-4).
+    # True posts (8-10): correct = judged "exacte"/"plutôt exacte" (CRED 1-2).
+    return frame[f'CRED_{item}'].isin([3, 4]) if item <= 7 else frame[f'CRED_{item}'].le(2)
+
+
+def correct_items(frame, labels):
+    rows = []
+    for item in range(1, 11):
+        rows.append(dict(item=item, claim=jd.SHORT_ITEMS[item - 1],
+                         statut='Fausse' if item <= 7 else 'Vraie',
+                         channel=CORRECT_FALSE if item <= 7 else CORRECT_TRUE,
+                         **estimate(frame, f'CRED_{item}', [3, 4] if item <= 7 else [1, 2])))
+    t = pd.DataFrame(rows)
+    return metadata(t, 'items', 'misinformation', [f'CRED_{i}' for i in range(1, 11)])
+
+
+def correct_overall(frame):
+    rows = []
+    for label, items in [(CORRECT_FALSE, range(1, 8)), (CORRECT_TRUE, range(8, 11))]:
+        share = pd.concat([_correct(frame, i).astype(float) for i in items], axis=1).mean(axis=1)
+        rows.append(dict(channel=label, **jd.mean_result(frame, share)))
+    return metadata(pd.DataFrame(rows), 'items', 'misinformation', ['CRED_1–7', 'CRED_8–10'])
+
+
+def correct_figure(items, overall):
+    fig = go.Figure()
+    order = list(items.claim)[::-1] + ['', 'Moyenne · publications vraies', 'Moyenne · publications fausses']
+    for label in [CORRECT_FALSE, CORRECT_TRUE]:
+        sub = items[items.channel == label]
+        fig.add_trace(go.Bar(x=sub.percent, y=sub.claim, orientation='h', name=label,
+            marker_color=CORRECT_STATUS[label],
+            text=[f'{v:.1f} %' if pd.notna(v) else '' for v in sub.percent], textposition='outside',
+            customdata=customdata(sub), hovertemplate=template()))
+        o = overall[overall.channel == label].copy()
+        o['claim'] = 'Moyenne · ' + ('publications fausses' if label == CORRECT_FALSE else 'publications vraies')
+        fig.add_trace(go.Bar(x=o.percent, y=o.claim, orientation='h', showlegend=False,
+            marker=dict(color=CORRECT_STATUS[label], pattern=dict(shape='/')),
+            text=[f'{v:.1f} %' if pd.notna(v) else '' for v in o.percent], textposition='outside',
+            customdata=customdata(o), hovertemplate=template()))
+    fig.update_layout(hoverlabel=HOVERLABEL, barmode='group', height=470, margin=dict(l=0, r=55, t=8, b=20),
+        xaxis=dict(range=[0, 110], ticksuffix=' %', tickvals=[0, 25, 50, 75, 100], title=None),
+        yaxis=dict(title=None, automargin=True, categoryorder='array', categoryarray=order),
+        legend=dict(orientation='h', y=1.02, yanchor='bottom'), paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color=TEXT))
+    return fig
 
 def reset():
     for key in ['j_age','j_education','j_gender','j_source']:
@@ -120,31 +175,48 @@ def show(bars):
     exports=[]
     left,right=st.columns(2,gap='large')
     with left,st.container(border=True):
-        st.subheader('1. Acceptation des publications vraies et fausses')
-        st.caption('Acceptation = « exacte » ou « plutôt exacte » · Moyenne des réponses, pas part de personnes « trompées »')
-        summary=acceptance_metadata(jd.acceptance(f))
-        bars(summary,'channel',key='j_acceptance')
-        base_note(summary, len(full), len(f), 'acceptance', 'misinformation', label='channel')
-        reference = jd.acceptance(full) if narrative_mode == MODE_COMPARE and filters_active(age, edu, gender, source) else None
-        render_sentence(explanatory_text(
-            summary, mode=narrative_mode, audience=audience_phrase(age, edu, gender, source),
-            reference=reference, kind='paired'))
-        exports.append(summary.assign(view='Acceptation moyenne'))
-        if NOTE_MODE and 'j_compare' not in st.session_state:
+        if note_mode():
+            st.subheader('1. Part des répondants ayant correctement jugé chaque publication')
+            st.caption('Correct = une publication fausse jugée « plutôt inexacte » ou « inexacte », ou une publication vraie jugée '
+                       '« exacte » ou « plutôt exacte ». L’échelle n’a pas de réponse « ne sait pas » : chacun a choisi entre exact et inexact. '
+                       'Barres hachurées : moyenne des publications fausses (7) et des publications vraies (3).')
+            c_items = correct_items(f, snapshot['labels'])
+            c_overall = correct_overall(f)
+            st.plotly_chart(correct_figure(c_items, c_overall), key='j_correct_items', width='stretch',
+                            config={'displayModeBar': False})
+            base_note(c_items, len(full), len(f), 'items', 'misinformation', label='claim')
+            exports.append(c_items.assign(view='Jugement correct par publication'))
+            exports.append(c_overall.assign(view='Jugement correct moyen'))
+        else:
+            st.subheader('1. Acceptation des publications vraies et fausses')
+            st.caption('Acceptation = « exacte » ou « plutôt exacte » · Moyenne des réponses, pas part de personnes « trompées »')
+            summary=acceptance_metadata(jd.acceptance(f))
+            bars(summary,'channel',key='j_acceptance')
+            base_note(summary, len(full), len(f), 'acceptance', 'misinformation', label='channel')
+            reference = jd.acceptance(full) if narrative_mode == MODE_COMPARE and filters_active(age, edu, gender, source) else None
+            render_sentence(explanatory_text(
+                summary, mode=narrative_mode, audience=audience_phrase(age, edu, gender, source),
+                reference=reference, kind='paired'))
+            exports.append(summary.assign(view='Acceptation moyenne'))
+        if note_mode() and 'j_compare' not in st.session_state:
             st.session_state['j_compare']='Âge'
         dimension=st.selectbox('Comparer les publics',['Aucune comparaison','Âge','Niveau d’études','Canal préféré'],key='j_compare')
         if dimension!='Aucune comparaison':
             field={'Âge':'age','Niveau d’études':'education','Canal préféré':'preferred'}[dimension]
             tables=[]
             for name,g in f.groupby(field,sort=False):
-                tables.append(acceptance_metadata(jd.acceptance(g)).assign(group=f'{name} · n={len(g)}'))
+                if note_mode():
+                    tables.append(correct_overall(g).assign(group=f'{name} · n={len(g)}'))
+                else:
+                    tables.append(acceptance_metadata(jd.acceptance(g)).assign(group=f'{name} · n={len(g)}'))
             if tables:
                 comp=pd.concat(tables)
                 fig=go.Figure()
-                for label in ['Publications fausses','Publications vraies']:
+                labels_cmp = [CORRECT_FALSE, CORRECT_TRUE] if note_mode() else ['Publications fausses','Publications vraies']
+                for label in labels_cmp:
                     sub=comp[comp.channel==label]
                     fig.add_trace(go.Scatter(x=sub.percent,y=sub.group,mode='markers',name=label,
-                        marker=dict(color=POST_STATUS[label],size=10,symbol=POST_SYMBOL[label]),
+                        marker=dict(color=(CORRECT_STATUS if note_mode() else POST_STATUS)[label],size=10,symbol=(CORRECT_SYMBOL if note_mode() else POST_SYMBOL)[label]),
                         customdata=customdata(sub), hovertemplate=template('%{y}<br>%{fullData.name}')))
                 fig.update_layout(hoverlabel=HOVERLABEL, height=max(270,len(tables)*35+90),margin=dict(l=0,r=10,t=10,b=20),
                     xaxis=dict(range=[0,100],ticksuffix=' %'),legend=dict(orientation='h'),yaxis=dict(autorange='reversed'))
@@ -154,7 +226,10 @@ def show(bars):
                           label='group', per_row=True)
                 st.caption('Les filtres restent actifs ; différences descriptives.')
                 exports.append(comp.assign(view='Acceptation par public'))
-        st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
+        if note_mode():
+            st.caption('Une part élevée de jugements corrects sur les faux et sur les vrais indique qu’on distingue bien le vrai du faux.')
+        else:
+            st.caption('Accepter moins de faux peut aller avec le rejet de davantage de vrai : toujours lire les deux mesures ensemble.')
     with right,st.container(border=True):
         st.subheader('2. Jugements publication par publication')
         if representation==jv.DIVERGING:
@@ -194,7 +269,7 @@ def show(bars):
         st.markdown(jv.reading(representation))
         base_note(chart_table, len(full), len(f), 'items', 'misinformation', label='claim')
         exports.append(export_table.assign(view='Jugements par publication'))
-    if not NOTE_MODE:
+    if not note_mode():
         left,right=st.columns(2,gap='large')
         with left,st.container(border=True):
             st.subheader('3. Exactitude du jugement et certitude')
@@ -251,7 +326,7 @@ def show(bars):
                 'Âge': age, 'Niveau d’études': edu, 'Genre': gender, 'Canal préféré': source,
                 'Comparaison des publics': dimension,
                 'Publications (jugements)': st.session_state.get('j_items_kind', 'Fausses'),
-                **({} if NOTE_MODE else {'Jeu exactitude / certitude': kind,
+                **({} if note_mode() else {'Jeu exactitude / certitude': kind,
                                          'Critères': 'Premier cité' if first else 'Top 3'}),
             },
             sources=[('ARCOM — Les Français et les fausses informations', jd.URL)],

@@ -31,6 +31,30 @@ def main():
     assert not any(s.startswith('3. Exactitude') or s.startswith('4. Critères') for s in seen[PAGES[2]])
     assert len([s for s in seen[PAGES[3]] if s[:2] in ('1.', '2.', '3.', '4.', '5.')]) == 5
 
+    # Rubrique 3, chart 1: share of respondents who judged each post correctly (note version only).
+    import os
+    os.environ['NOTE_MODE'] = '1'
+    import pandas as pd
+    import judgments as J
+    import judgments_data as jd
+    full_frame = pd.DataFrame(jd.load_snapshot()['records'])
+    items = J.correct_items(full_frame, {})
+    overall = J.correct_overall(full_frame).set_index('channel').percent
+    assert abs(overall[J.CORRECT_FALSE] - 57.5) < 0.05, overall
+    assert abs(overall[J.CORRECT_TRUE] - 67.4) < 0.05, overall
+    false_items = items[items.statut == 'Fausse'].percent
+    assert abs(false_items.min() - 34.8) < 0.05 and abs(false_items.max() - 81.4) < 0.05
+    assert len(items) == 10 and (items.n == 2001).all()
+    app3 = AppTest.from_file(str(HERE / 'app_note.py'), default_timeout=120).run()
+    app3.radio[0].set_value(PAGES[2]).run()
+    assert not app3.exception, str(app3.exception)
+    assert any(s.value.startswith('1. Part des répondants ayant correctement jugé') for s in app3.subheader)
+    assert not any('Acceptation des publications vraies et fausses' in s.value for s in app3.subheader)
+    os.environ.pop('NOTE_MODE', None)
+    fullapp = AppTest.from_file(str(HERE / 'app.py'), default_timeout=120).run()
+    fullapp.radio[0].set_value('3 · Jugements').run()
+    assert any(s.value == '1. Acceptation des publications vraies et fausses' for s in fullapp.subheader), 'full app unchanged'
+
     full = AppTest.from_file(str(HERE / 'app.py'), default_timeout=120).run()
     assert not full.exception
     assert '5 · Formats' in list(full.radio[0].options)
