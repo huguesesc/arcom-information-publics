@@ -1,0 +1,45 @@
+# Données longues et coupes déjà calculées (tableau de bord `app_arcom.py`)
+
+Fichiers agrégés (aucune donnée individuelle). Ils sont lus par `dashboard/arcom_tables.py`
+avec un chemin relatif au fichier (`Path(__file__).parent / 'data_longues'`) : ils fonctionnent
+tels quels sur Streamlit Cloud, sans téléchargement.
+
+| Fichier | Contenu | Colonnes |
+|---|---|---|
+| `series_longues.csv` | Séries dans le temps : Médiamétrie/DEPS (durée TV 2014–2023), Reuters DNR France (sources 2013–2025, confiance 2015–2026, formation, HugoDécrypte), Eurobaromètre Flash (média le plus cité 2022–2025), Arcom Tendances audio-vidéo (vidéos courtes, podcasts 2025–2026), La Croix–Verian (2022–2026), Crédoc, Eurostat, Pew | `source, indicateur, annee, groupe, valeur, unite, url, note_methode, rupture, statut` |
+| `oecd_truthquest_france.csv` | OCDE Truth Quest 2024 : score global, scores par thème et par type, confiance et fréquence d’usage par source, France et moyenne des 21 pays, par âge | `source, indicateur, annee, groupe, detail, valeur, unite, url, note_methode, rupture, statut` |
+| `coupes_enquete_fausses_infos.csv` | Enquête ARCOM « Les Français et les fausses informations » (nov. 2025, n = 2 001) : coupes pondérées (âge, canal préféré, usage des réseaux, vérification ; étiquettes ; outils ; actions jugées efficaces) | `theme, indicateur, type_groupe, groupe, valeur_pct, n, unite_n, masque, source` |
+| `confiance_barometre_2023_2025.csv` | Baromètre ARCOM 2023 et 2025 : confiance (CONF1, INF3, IA), « source de référence » par marque (SOURCES1TER), par âge | `source, annee, indicateur, groupe, valeur_pct, n, masque, url, note` |
+
+`valeur_pct` est vide et `masque = True` quand le groupe compte moins de 50 personnes (ou
+50 jugements pour les tableaux par jugement). `statut` indique si la valeur a été vue dans la
+source (`vu`) ou si elle est douteuse.
+
+## Scripts d’origine
+
+Copiés sans modification dans `analysis/vague2/` (provenance seulement) :
+
+- `build_series.py` → `series_longues.csv` et `oecd_truthquest_france.csv` (fichiers téléchargés et valeurs lues sur les rapports, page citée dans `note_methode`) ;
+- `coupes_enquete.py` → `coupes_enquete_fausses_infos.csv` (fichier individuel officiel de l’enquête, feuille RECORDS, poids `POIDS`) ;
+- `confiance_barometre.py` → `confiance_barometre_2023_2025.csv` (fichiers officiels du baromètre, poids `POIDS03` et `POIDS`) ;
+- `graphiques.py` → graphiques PNG de travail (non utilisés par le tableau de bord).
+
+Ils se lancent **localement**, avec les fichiers officiels téléchargés (voir `DATA_SETUP.md`) ;
+les chemins absolus en tête de chaque script sont ceux de la machine d’origine et doivent être
+adaptés. Le tableau de bord ne les exécute jamais.
+
+## Contrôles et corrections
+
+- **DEPS, groupe « 15-49 ans » (2019–2022)** : vérifié dans la fiche *Chiffres clés 2024 –
+  Télévision*, tableau 2 (`pdftotext -layout`). Le libellé est **exact** : la source publie
+  « 35-49 ans » de 2014 à 2018, puis « 15-49 ans » de 2019 à 2022 (« n.d. » ailleurs). Le CSV
+  n’est donc pas modifié. Ces deux groupes ne forment pas une série cohérente : le tableau de bord
+  n’affiche que « 15-34 ans », « 50 ans et + » et « Ensemble » (continus de 2014 à 2023).
+- **Crédoc 2008 et 2012** (« Média qui permet le mieux de suivre l’actualité », statut
+  `vu (douteux)`, rupture « NE PAS UTILISER ») : conservées dans le fichier pour la traçabilité,
+  **jamais affichées** (filtre dans `arcom_tables.series()`).
+- **Reuters DNR** : valeurs lues sur graphique ; changement d’échantillonnage et de pondération
+  à partir de 2021 (colonne `rupture`). Seules les années effectivement lues sont tracées.
+- **Eurobaromètre** : question reformulée en 2025.
+- **Arcom Tendances audio-vidéo** : échelle de fréquence changée en 2026 (6 → 7 modalités ;
+  libellés 2025 supposés).
