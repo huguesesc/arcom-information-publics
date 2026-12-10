@@ -16,6 +16,26 @@ tels quels sur Streamlit Cloud, sans téléchargement.
 50 jugements pour les tableaux par jugement). `statut` indique si la valeur a été vue dans la
 source (`vu`) ou si elle est douteuse.
 
+## Page « Infos complémentaires »
+
+Fichiers lus seulement par `dashboard/infos_ui.py`. Chaque ligne garde `source`, `url`, `page`,
+`periode`, `perimetre` et `statut`. Aucun chiffre n’est estimé : le script recopie les CSV déjà
+vérifiés du dossier de recherche.
+
+| Fichier | Contenu |
+|---|---|
+| `infos_mesinfo_climat.csv` | OMÉ, cas et cas par heure de climat (janv.–août 2025, année 2025, 1er semestre 2026) ; Jean-Jaurès, juillet 2025 |
+| `infos_decisions_honnetete.csv` | Pages Arcom qui citent l’honnêteté (minimum). La mise en demeure LCI du 8 mars 2023 est reclassée |
+| `infos_sanctions.csv` | Amendes et mise en demeure chiffrées dans les rapports annuels 2023 et 2024 |
+| `infos_reuters_marques.csv` | Confiance et défiance par marque, Digital News Report 2023–2026 |
+| `infos_couverture_sujets.csv` | OMÉ (part d’antenne), RSF mars 2025, INA (JT 2016-2019 et gilets jaunes), tempsdeparole.org, heures Jean-Jaurès |
+| `infos_temps_parole.csv` | Temps de parole Arcom, juillet 2026 à septembre 2026 et janvier–septembre 2026 |
+| `infos_pres2022_heures.csv` | Heures d’antenne des candidats, présidentielle 2022, deux tours |
+| `infos_audience_mediametrie.csv` | Parts d’audience Médiamétrie, 2–29 novembre 2026 (contexte, pas un contenu) |
+
+Script : `analysis/vague2/build_infos_complementaires.py [DOSSIER_RECHERCHE]`.
+Dossier par défaut : `/workspace/arcom-supervision/recherche_fake_news`. Le tableau de bord n’exécute pas ce script.
+
 ## Scripts d’origine
 
 Dans `analysis/vague2/` (provenance ; le tableau de bord ne les exécute jamais). Aucun chemin de machine :
