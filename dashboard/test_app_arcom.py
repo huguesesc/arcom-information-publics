@@ -18,7 +18,8 @@ import arcom_tables as at
 from hover_checks import array
 
 APP = str(HERE / 'app_arcom.py')
-PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode']
+PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode',
+         '5 · Infos complémentaires']
 RECOS = ['R1 · Bandeau de vérification', 'R2 · Vidéo courte', 'R3 · Éducation aux médias', 'R4 · Transparence']
 NEUTRAL = '#005FE8'  # bleu Arcom
 FORBIDDEN = ['intervalle de confiance', 'p-value', 'valeur p', 'régression', 'économétr']
@@ -344,7 +345,8 @@ def pdf_export():
              ('Page en cours', dict(page=PAGES[1], age='15–24 ans')),
              ('Page en cours', dict(page=PAGES[3], age='35 ans et plus', reco=RECOS[0],
                                     labels=['Bandeau de vérification', 'Note de la communauté'])),
-             ('Tableau de bord complet (5 pages)', dict(page=PAGES[2], age='15–24 ans', indicator=at.CORRECT_FALSE))]
+             ('Tableau de bord complet (6 pages)', dict(page=PAGES[2], age='15–24 ans', indicator=at.CORRECT_FALSE)),
+             ('Page en cours', dict(page=PAGES[5]))]
     for scope, kw in cases:
         data = make_pdf(scope, **kw)
         n, text = pdf_text(data)
@@ -355,13 +357,18 @@ def pdf_export():
         assert f'Filtre Âge : {kw.get("age", at.ALL_AGES)}' in flat, flat[:600]
         assert 'Filtre Âge appliqué' in flat and 'le filtre Âge ne s’applique pas' in flat
         assert 'Sources et méthode' in flat and 'Limites' in flat and 'Reuters Institute' in flat
-        assert 'n = ' in flat
+        if kw.get('page') != PAGES[5]:
+            assert 'n = ' in flat
         if scope == 'Page en cours':
-            assert 2 <= n <= 9, n
+            assert 2 <= n <= (16 if kw['page'] == PAGES[5] else 9), n
             assert kw['page'] in flat
+            if kw['page'] == PAGES[5]:
+                assert 'Fausses informations' in flat and 'Couverture des sujets' in flat and 'Présidentielle 2027' in flat
+                assert 'CNews 2,07 cas/h' in flat and 'CNews 2,01 %' in flat and 'CNews 16,9 %' in flat
         else:
-            assert 12 <= n <= 30, n
-            assert all(p in flat for p in PAGES), 'les cinq pages'
+            assert 12 <= n <= 48, n
+            assert all(p in flat for p in PAGES), 'les six pages'
+            assert 'CNews 2,07 cas/h' in flat and 'CNews 2,01 %' in flat and 'CNews 16,9 %' in flat
             assert all(f'{r.split(" · ")[0]}.' in flat for r in RECOS)
             assert f'indicateur des graphiques P1 et P3 : « {at.CORRECT_FALSE} »' in flat
         if kw.get('page') == PAGES[1]:
@@ -370,6 +377,38 @@ def pdf_export():
             assert 'étiquettes comparées en R1 : Bandeau de vérification, Note de la communauté' in flat
             assert 'R1 · Bandeau de vérification' in flat
     print('export PDF OK')
+
+
+def infos_complements():
+    """Page 5 : trois volets, chiffres clés, bascules. Pas de taux antérieur à l'erratum, pas de 164."""
+    app = fresh(PAGES[5])
+    t = texts(app)
+    assert 'CNews 2,07 cas/h' in t, 'taux OMÉ janvier-août 2025'
+    assert 'factuellement inexacts' in t
+    assert 'Aucune classification publiée' in t
+    assert '1,02' not in t and '164 cas' not in t
+    app.radio(key='fi_mode').set_value('Nombre de cas').run()
+    assert 'CNews 150 cas' in texts(app)
+    app.radio(key='fi_mode').set_value('Par heure de climat').run()
+    app.radio(key='fi_source').set_value('Jean-Jaurès, juillet 2025').run()
+    assert 'CNews 3,4 cas/h' in texts(app)
+    app.radio(key='fi_support').set_value('TV seulement').run()
+    assert not app.exception
+    app.radio(key='infos_onglet').set_value('Couverture des sujets').run()
+    assert 'CNews 2,01 %' in texts(app)
+    for source, needle in [('RSF, mars 2025', 'CNews 16,9 %'),
+                           ('INA, JT du soir', '5,4'),
+                           ('Plateaux de débat', 'CNews 8,7 %'),
+                           ('Jean-Jaurès, juillet 2025', 'CNews 7,7 h')]:
+        app.radio(key='couv_source').set_value(source).run()
+        assert not app.exception, (source, str(app.exception))
+        assert needle in texts(app), (source, needle)
+    app.radio(key='infos_onglet').set_value('Présidentielle 2027').run()
+    t = texts(app)
+    assert '18 avril' in t and '2 mai 2027' in t and 'archive.org' in t
+    assert 'CNews 3,3 %' in t
+    assert 'équité' in t
+    print('infos complémentaires OK')
 
 
 def downloads():
@@ -399,7 +438,8 @@ import arcom_tables as at
 here = Path('dashboard').resolve()
 assert at.LONG.resolve() == here / 'data_longues', (at.LONG, here)
 from streamlit.testing.v1 import AppTest
-PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode']
+PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode',
+         '5 · Infos complémentaires']
 for page in PAGES:
     app = AppTest.from_file(str(here / 'app_arcom.py'), default_timeout=600).run()
     app.radio(key='page').set_value(page).run()
@@ -408,7 +448,7 @@ for page in PAGES:
         for reco in app.radio(key='reco').options:
             app.radio(key='reco').set_value(reco).run()
             assert not app.exception, (reco, str(app.exception))
-app.radio(key='pdf_scope').set_value('Tableau de bord complet (5 pages)').run()
+app.radio(key='pdf_scope').set_value('Tableau de bord complet (6 pages)').run()
 app.button(key='pdf_make').click().run()
 assert not app.exception, str(app.exception)
 assert list(app.session_state['_pdf'].values())[0][:5] == b'%PDF-'
@@ -437,6 +477,7 @@ def existing_tests():
 
 def main():
     tables()
+    infos_complements()
     every_page_and_filter()
     home_buttons()
     colours()

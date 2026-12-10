@@ -62,6 +62,12 @@ h3{{font-size:1.12rem!important;line-height:1.35!important;padding:.1rem 0 .3rem
 .st-key-page label:hover, .st-key-age label:hover, .st-key-reco label:hover{{border-color:{BLUE}}}
 .st-key-page label p{{font-weight:600;font-size:.95rem}}
 .st-key-page{{border-bottom:1px solid {PALE};padding-bottom:12px;margin-bottom:4px}}
+.st-key-infos_onglet [role=radiogroup]{{gap:6px;flex-wrap:wrap}}
+.st-key-infos_onglet label[data-testid=stRadioOption]{{border:1px solid #CFE0FA;background:#fff;border-radius:999px;padding:5px 14px;margin:0}}
+.st-key-infos_onglet label[data-testid=stRadioOption] > div > div:first-child{{display:none}}
+.st-key-infos_onglet label[data-selected=true]{{background:{BLUE};border-color:{BLUE}}}
+.st-key-infos_onglet label[data-selected=true] p{{color:#fff!important;font-weight:700}}
+.st-key-infos_onglet label p{{font-weight:600}}
 /* cartes */
 div[data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"].st-key-card,
 .stVerticalBlock[class*="st-key-carte"]{{border-color:{PALE}!important;border-radius:6px}}
@@ -460,7 +466,8 @@ def record_page(name, state):
 
 
 # ---------------------------------------------------------------- navigation
-PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode']
+PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode',
+         '5 · Infos complémentaires']
 RECOS = ['R1 · Bandeau de vérification', 'R2 · Vidéo courte', 'R3 · Éducation aux médias', 'R4 · Transparence']
 ALL_AGES_BADGE = at.age_badge('tous')
 
@@ -468,6 +475,10 @@ ALL_AGES_BADGE = at.age_badge('tous')
 def open_reco(reco):
     st.session_state['page'] = PAGES[3]
     st.session_state['reco'] = reco
+
+
+def open_infos():
+    st.session_state['page'] = PAGES[5]
 
 
 def card(key=None):
@@ -529,6 +540,10 @@ def page_home(age):
                 st.markdown(f'#### {title}')
             st.markdown(fact)
             st.button('→', key=f'go_{i}', on_click=open_reco, args=(reco,), help=f'Voir {reco}')
+    st.markdown('Les quatre actions ci-dessus portent sur ce que les personnes déclarent. '
+                'La page **Infos complémentaires** porte sur ce que les chaînes diffusent : '
+                'mésinformation climatique vérifiée, place des sujets, temps de parole.')
+    st.button('Voir les infos complémentaires', key='open_infos', on_click=open_infos)
 
 
 # ---------------------------------------------------------------- 1 · Constat
@@ -906,6 +921,24 @@ REFERENCES = [
     ('Chuai et al. (2024), −62,0 % de republications ; Slaughter et al. (2025), −46,1 %', 'https://arxiv.org/abs/2409.08781'),
     ('Règlement (UE) 2022/2065 (DSA), art. 49 et 56 ; loi n° 2024-449 du 21 mai 2024 (SREN) ; Commission européenne, « Coordinateurs des services numériques » (liste officielle : Arcom pour la France)',
      'https://eur-lex.europa.eu/eli/reg/2022/2065/oj'),
+    ('Observatoire des médias sur l’écologie (OMÉ), temps d’antenne et mésinformation climatique (tableaux de bord publics, cartes relues le 10 décembre 2026)',
+     'https://observatoiremediaecologie.fr/audiovisuel/donnees-generales/'),
+    ('QuotaClimat et Fondation Jean-Jaurès, étude sur le traitement de l’environnement à la télévision, octobre 2026 (juillet 2025, quatre chaînes d’info)',
+     'https://www.jean-jaures.org/wp-content/uploads/2026/10/Etude_pluralisme_CNews.pdf'),
+    ('Reporters sans frontières, « Pluralisme en France : sur CNews, le grand contournement », programmation d’information de mars 2025',
+     'https://rsf.org/fr/pluralisme-en-france-sur-cnews-le-grand-contournement'),
+    ('INA, classement thématique des sujets de journaux télévisés, janvier 2000 – décembre 2020 (data.gouv.fr)',
+     'https://www.data.gouv.fr/datasets/classement-thematique-des-sujets-de-journaux-televises-janvier-2000-decembre-2020'),
+    ('tempsdeparole.org, part des thèmes sur les plateaux de débat, 27 octobre – 10 décembre 2026 (site tiers)',
+     'https://tempsdeparole.org/themes/'),
+    ('Arcom, recommandation du 4 novembre 2026 relative à l’élection présidentielle ; relevés de temps de parole hors élections',
+     'https://www.arcom.fr/se-documenter/espace-juridique/decisions/recommandation-du-4-novembre-2026-de-larcom-aux-services-de-communication-audiovisuelle-en-vue-de-lelection-du-president-de-la-republique'),
+    ('Médiamétrie, communiqué d’audience du 30 novembre 2026 (2–29 novembre), part d’audience des chaînes',
+     'https://www.mediametrie.fr/fr/audience/39019/download-pdf'),
+    ('Reuters Institute, Digital News Report 2026, page France (confiance par marque)',
+     'https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026/france'),
+    ('Loi n° 2018-1202 du 22 décembre 2018 (texte du Journal officiel lu via archive.org le 10 décembre 2026 ; Légifrance renvoyait 403)',
+     'https://web.archive.org/web/20250107040843/https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000037847559'),
 ]
 METHOD = (
     '- **Dates des enquêtes** : baromètre ARCOM du 22 novembre au 20 décembre 2023 et du 16 juin au 23 juillet 2025 ; enquête '
@@ -957,6 +990,8 @@ def page_sources(age):
     with left:
         st.markdown('### Sources')
         st.markdown('\n'.join(f'{i}. {text}. [Lien]({url})' for i, (text, url) in enumerate(REFERENCES, 1)))
+        st.caption('Les références ajoutées en fin de liste alimentent la page Infos complémentaires (contenus diffusés, pas l’enquête). '
+                   'Le détail de chaque graphique est dans ses « Sources et précisions ».')
         st.caption('Autres liens : synthèse MIT IDE (https://ide.mit.edu/wp-content/uploads/2024/10/10-21-24-research-brief-final.pdf) ; '
                    'Slaughter et al. 2025 (https://arxiv.org/abs/2502.13322) ; coordinateurs des services numériques '
                    '(https://digital-strategy.ec.europa.eu/fr/policies/dsa-dscs) ; loi SREN '
@@ -976,13 +1011,20 @@ def page_sources(age):
             csv_button(cat, None, 'tous_les_chiffres', 'Télécharger tous les chiffres (CSV)')
 
 
+def page_infos(age):
+    import infos_ui
+    infos_ui.page(st, age, hbars, head, card, lecture, details, recording, catalog, long_data, ALL_AGES_BADGE)
+
+
 PAGE_FUNCS = {PAGES[0]: page_home, PAGES[1]: page_constat, PAGES[2]: page_probleme,
-              PAGES[3]: page_recos, PAGES[4]: page_sources}
+              PAGES[3]: page_recos, PAGES[4]: page_sources, PAGES[5]: page_infos}
 
 
 # ---------------------------------------------------------------- export PDF
-PDF_SCOPES = ['Page en cours', 'Tableau de bord complet (5 pages)']
-STATE_KEYS = ['age', 'indicator', 'reco', 'r1_labels']
+PDF_SCOPES = ['Page en cours', 'Tableau de bord complet (6 pages)']
+STATE_KEYS = ['age', 'indicator', 'reco', 'r1_labels', 'infos_onglet', 'fi_source', 'fi_mode', 'fi_periode',
+              'fi_support', 'couv_source', 'couv_annee', 'couv_support', 'tp_periode', 'tp_support', 'tp_vue',
+              'tp_famille', 'dec_chaine', 'dec_annee', 'dec_type', 'p22_support']
 
 
 def pdf_state(page):
