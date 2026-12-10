@@ -227,7 +227,7 @@ def _fausses(st, data, hbars, head, card, lecture, details, recording, long_data
                    "L’année 2026 est en cours au 10 décembre 2026.")
     if view.empty:
         st.caption('Aucune décision pour ce filtre.')
-    elif not recording():
+    else:
         lines = []
         ordered = view.sort_values(['annee', 'publie'], ascending=[False, False])
         for r in ordered.itertuples(index=False):
@@ -235,7 +235,9 @@ def _fausses(st, data, hbars, head, card, lecture, details, recording, long_data
             title = f'[{r.titre}]({url})' if url else str(r.titre)
             when = f' — publié le {r.publie}' if isinstance(r.publie, str) and r.publie else ''
             lines.append(f'- **{r.chaine}** · {int(r.annee)} · {r.type} — {title}{when}')
-        st.markdown('\n'.join(lines))
+        if not recording():
+            with st.expander(f'Voir la liste des {len(view)} décisions (titres et liens)'):
+                st.markdown('\n'.join(lines))
     details(
         "Le script d’origine comptait « chaîne info » comme CNews. Le titre du 8 mars 2023 désigne LCI : c’est corrigé à l’affichage.",
         "La page « 24h Pujadas » (2024) ne nomme pas la chaîne : elle reste non rattachée.",
@@ -354,8 +356,8 @@ def _sujets(st, data, hbars, head, card, lecture, details, recording, badge):
             "Ce qui s’en rapproche, sur un autre périmètre : RSF mesure en mars 2025 la « réforme des retraites », "
             "le « pouvoir d’achat » et l’« insécurité » ; tempsdeparole.org mesure les « troubles civils », "
             "l’« immigration » et la « retraite » sur les débats seulement, du 27 octobre au 10 décembre 2026. "
-            "L’INA donne la part des gilets jaunes dans les JT du soir (novembre 2018 – mars 2019), "
-            "pas les heures de CNews ou de franceinfo.")
+            "L’INA donne la part des gilets jaunes dans les JT du soir de cinq chaînes généralistes "
+            "(novembre 2018 – mars 2019) ; les chaînes d’info en continu n’y figurent pas.")
 
 
 def _pres(st, age, data, hbars, head, card, lecture, details, recording, catalog, badge):
