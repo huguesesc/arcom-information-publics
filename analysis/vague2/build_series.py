@@ -1,14 +1,18 @@
 # Construit les séries longues "tidy" (une ligne = une valeur) à partir des fichiers téléchargés.
-# Usage : .venv/bin/python -I scripts/build_series.py   (depuis analyse_vague2/)
+# Usage : python build_series.py DOSSIER_DE_TRAVAIL [DOSSIER_BRUT]
+#   DOSSIER_DE_TRAVAIL contient echantillons/ et scripts/arcom_tav_shares.py (fichiers téléchargés, hors dépôt) ;
+#   DOSSIER_BRUT (par défaut DOSSIER_DE_TRAVAIL/brut) contient eurostat_*.json et pew_tiktok.html.
+#   Sortie : dashboard/data_longues/ (dépôt).
 # Valeurs « lues » (graphiques, fiches PDF) : saisies à la main ci-dessous, chacune vue par nous (page citée).
-import json, re, subprocess, html
+import json, re, subprocess, html, sys
 from pathlib import Path
 import pandas as pd
 
-HERE = Path(__file__).resolve().parents[1]
-SW = Path('/workspace/arcom-supervision/sources_work')
+ROOT = Path(__file__).resolve().parents[2]
+SW = Path(sys.argv[1])
 E = SW / 'echantillons'
-OUT = HERE / 'donnees'
+BRUT = Path(sys.argv[2]) if len(sys.argv) > 2 else SW / 'brut'
+OUT = ROOT / 'dashboard' / 'data_longues'
 rows = []
 
 def add(source, indicateur, annee, groupe, valeur, unite, url, note, rupture='', statut='vu'):
@@ -123,7 +127,7 @@ for (y, a), g in cr[cr.US_NEWS.notna()].groupby(['ANNEE', 'AGE6FUZ']):
         URL_CR, f'US_NEWS ; n={len(g)}', 'Base = répondants à la question (internautes), dispositif modifié en 2020' if y >= 2020 else '')
 
 # 6. Arcom Tendances audio-vidéo : sortie du script sources_work/scripts/arcom_tav_shares.py (recalcul)
-out = subprocess.run([str(HERE / '.venv/bin/python'), '-I', str(SW / 'scripts/arcom_tav_shares.py'),
+out = subprocess.run([sys.executable, '-I', str(SW / 'scripts/arcom_tav_shares.py'),
                       str(E / 'arcom_tav2025/base2025.xlsx'), str(E / 'france/2026-tendances-audio-video-arcom-base-anonymisee.xlsx')],
                      capture_output=True, text=True, check=True).stdout
 cur = None
@@ -144,7 +148,7 @@ assert sum(r['source'] == 'Arcom Tendances audio-vidéo' for r in rows) == 40
 
 # 7. Eurostat isoc_ci_ac_i (API, téléchargé dans donnees/brut)
 for ind, lab in [('I_IUSNET', 'Utilise les réseaux sociaux (3 derniers mois)'), ('I_IUNW1', 'Lit des sites d’info en ligne (3 derniers mois)')]:
-    j = json.loads((OUT / f'brut/eurostat_{ind}.json').read_text())
+    j = json.loads((BRUT / f'eurostat_{ind}.json').read_text())
     dims, sizes = j['id'], j['size']
     cats = {d: {v: k for k, v in j['dimension'][d]['category']['index'].items()} for d in dims}
     for k, v in j['value'].items():
@@ -158,7 +162,7 @@ for ind, lab in [('I_IUSNET', 'Utilise les réseaux sociaux (3 derniers mois)'),
 
 # 8. Pew (États-Unis) : info régulière sur TikTok, tableau « Download data » de la page
 URL_PEW = 'https://www.pewresearch.org/short-reads/2024/09/17/more-americans-regularly-get-news-on-tiktok-especially-young-adults/'
-t = html.unescape(re.sub(r'<[^>]+>', ' ', (OUT / 'brut/pew_tiktok.html').read_text(errors='ignore')))
+t = html.unescape(re.sub(r'<[^>]+>', ' ', (BRUT / 'pew_tiktok.html').read_text(errors='ignore')))
 t = re.sub(r'\s+', ' ', t)
 m = re.search(r'Ages 18-29 30-49 50-64 65\+ ((?:20\d\d(?: [<\d]+){5} ?)+)', t)
 nums = m.group(1).split()

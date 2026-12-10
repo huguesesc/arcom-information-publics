@@ -1,12 +1,12 @@
 # Coupes descriptives pondérées (POIDS) de l'enquête ARCOM « fausses informations » (nov. 2025, n=2001).
 # Publications 1-7 fausses, 8-10 vraies. CRED 1-2 = jugée exacte. FACTCHECKING_i : 1 bandeau, 2 note, 3 sans étiquette.
 # Règle : groupe masqué si n < 50 (personnes, ou jugements pour les tableaux par jugement).
-# Usage : .venv/bin/python -I scripts/coupes_enquete.py
+# Usage (fichier officiel préparé par bootstrap) : python analysis/vague2/coupes_enquete.py
 from pathlib import Path
 import pandas as pd
 
-HERE = Path(__file__).resolve().parents[1]
-RAW = Path('/workspace/repos/arcom-information-publics/analysis_misinformation/sources/arcom_misinformation_2026_individual_data.xlsx')
+ROOT = Path(__file__).resolve().parents[2]  # racine du dépôt
+RAW = ROOT / 'analysis_misinformation/sources/arcom_misinformation_2026_individual_data.xlsx'
 SRC = 'Enquête ARCOM fausses informations nov. 2025 (data.gouv « les-francais-et-les-fausses-informations »), feuille RECORDS'
 d = pd.read_excel(RAW, sheet_name='RECORDS')
 assert len(d) == 2001 and d.POIDS.gt(0).all() and d.RECORD.is_unique
@@ -116,7 +116,7 @@ for k, lab in {4: 'Journalistes', 8: 'Patrons de médias', 9: 'Dirigeants des r�
                 GROUPS[gtype].eq(g) & d[f'CONFINST_{k}'].notna())
 
 t = pd.DataFrame(rows)
-t.to_csv(HERE / 'donnees/coupes_enquete_fausses_infos.csv', index=False)
+t.to_csv(ROOT / 'dashboard/data_longues/coupes_enquete_fausses_infos.csv', index=False)
 # Contrôles : retrouver les chiffres du plan de la note
 chk = t.set_index(['theme', 'indicateur', 'groupe']).valeur_pct
 assert chk[('3. Étiquettes (6 fausses publications) : part jugée exacte', 'Sans étiquette', 'Ensemble')] == 43.2

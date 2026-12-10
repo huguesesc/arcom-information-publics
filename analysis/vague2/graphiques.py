@@ -1,13 +1,15 @@
 # Graphiques PNG simples à partir des CSV de donnees/. Une seule couleur (#12796C) sauf si la couleur porte une info.
-# Usage : .venv/bin/python -I scripts/graphiques.py
+# Usage : python graphiques.py [DOSSIER_DE_SORTIE]   (lit dashboard/data_longues/)
+import sys
 from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pandas as pd
 
-HERE = Path(__file__).resolve().parents[1]
-D, G = HERE / 'donnees', HERE / 'graphiques'
+ROOT = Path(__file__).resolve().parents[2]
+D = ROOT / 'dashboard' / 'data_longues'
+G = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('graphiques_vague2')
 G.mkdir(exist_ok=True)
 C, C2, GRIS = '#12796C', '#E0A030', '#9A9A9A'
 plt.rcParams.update({'font.size': 10, 'axes.spines.top': False, 'axes.spines.right': False})

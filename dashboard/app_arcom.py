@@ -3,34 +3,105 @@
 Descriptif uniquement : pourcentages pondérés, groupes de moins de 50 personnes masqués,
 aucune régression, aucun intervalle de confiance, aucun test.
 Les calculs sont dans arcom_tables.py (testables sans Streamlit) ; ce fichier ne fait que l'affichage.
+Vue principale légère (titre, graphique, une ligne de lecture) ; précisions de fiabilité repliées
+sous chaque graphique (« Sources et précisions »). Couleurs et style de l'Arcom, locaux à ce fichier.
 """
 import os
 os.environ['NOTE_MODE'] = '1'
 
+import base64
 import json
+from pathlib import Path
 from textwrap import wrap
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from palette import NEUTRAL, WAVE, TEXT, HOVERLABEL, TRUE, FALSE
+from palette import HOVERLABEL
 from data import CACHE, SOURCE_URL, load_snapshot
 import judgments_data as jd
 import arcom_tables as at
 from arcom_tables import fr, pct, hm, nfr, lookup
 
-st.set_page_config(page_title='Information & publics · tableau de bord ARCOM', page_icon='◉', layout='wide')
-st.markdown('''<style>
-.block-container{padding-top:2rem;max-width:1380px}
-h1{font-size:2.1rem!important;letter-spacing:-.04em}h3{font-size:1.1rem!important}
-div[data-testid="stMetricValue"]{font-size:1.65rem}
-div[data-testid="stMetricLabel"], div[data-testid="stMetricLabel"] *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
-div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:12px}
-.pastille{display:inline-block;padding:1px 10px;margin:0 6px 4px 0;border-radius:999px;font-size:.78rem;
-  background:#E3F0EC;color:#0E5E54;border:1px solid #9CC9BD}
-.chiffre{border-left:4px solid #12796C;padding:2px 0 2px 12px;margin-bottom:10px;font-size:.92rem}
-.chiffre .valeur{font-size:1.75rem;font-weight:600;color:#12796C;line-height:1.2}
-.pastille.alerte{background:#F6EDE4;color:#7A4A2A;border-color:#DDB89A}
-@media (max-width:640px){h1{font-size:1.5rem!important}.block-container{padding-left:.8rem;padding-right:.8rem}}
+# Couleurs du site arcom.fr (locales à ce tableau de bord ; palette.py n'est pas modifié)
+BLUE = '#005FE8'       # bleu vif : barres, grands chiffres, boutons
+NAVY = '#141433'       # marine : texte, titres
+DEEP = '#002152'       # marine profond
+CYAN = '#00FFFF'       # accents
+PALE = '#E5F0FF'       # bleu très clair : cartes, flèches
+LIGHT = '#F3F3F5'      # gris clair
+GREY = '#B7B7C1'       # gris des séries de comparaison
+ASSETS = Path(__file__).resolve().parent / 'assets'
+FOOTER = 'Outil réalisé dans le cadre du M2 DADEE, non officiel · données publiques Arcom'
+
+
+def data_uri(name, mime):
+    return f'data:{mime};base64,' + base64.b64encode((ASSETS / name).read_bytes()).decode()
+
+
+st.set_page_config(page_title='Les jeunes et l’information · tableau de bord Arcom', page_icon=str(ASSETS / 'logo_arcom.png'),
+                   layout='wide')
+st.markdown(f'''<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+html, body, .stApp, .stMarkdown, button, input, label, p, li {{font-family:'Plus Jakarta Sans',sans-serif}}
+.stApp{{background:#FFFFFF;color:{NAVY}}}
+.block-container{{padding-top:3.4rem;max-width:1320px}}
+h1,h2,h3,h4{{font-family:'Plus Jakarta Sans',sans-serif!important;color:{NAVY}!important;font-weight:800!important;letter-spacing:-.02em}}
+h3{{font-size:1.12rem!important;line-height:1.35!important;padding:.1rem 0 .3rem!important}}
+.entete{{display:flex;align-items:center;gap:28px;padding:6px 0 14px;border-bottom:1px solid {PALE};margin-bottom:12px}}
+.entete img{{height:64px}}
+.entete .titre{{font-weight:800;font-size:1.65rem;line-height:1.2;color:{NAVY};letter-spacing:-.02em}}
+.entete .sous{{font-size:.86rem;color:#55556A;margin-top:4px}}
+/* menu : pilules bleues (radios restylés) */
+.st-key-page [role=radiogroup], .st-key-age [role=radiogroup], .st-key-reco [role=radiogroup]{{gap:6px;flex-wrap:wrap}}
+.st-key-page label[data-testid=stRadioOption], .st-key-age label[data-testid=stRadioOption],
+.st-key-reco label[data-testid=stRadioOption]{{border:1px solid #CFE0FA;background:#fff;border-radius:999px;padding:5px 15px;margin:0}}
+.st-key-page label[data-testid=stRadioOption] > div > div:first-child, .st-key-age label[data-testid=stRadioOption] > div > div:first-child,
+.st-key-reco label[data-testid=stRadioOption] > div > div:first-child{{display:none}}
+.st-key-page label[data-selected=true], .st-key-age label[data-selected=true], .st-key-reco label[data-selected=true]{{background:{BLUE};border-color:{BLUE}}}
+.st-key-page label[data-selected=true] p, .st-key-age label[data-selected=true] p, .st-key-reco label[data-selected=true] p{{color:#fff!important;font-weight:700}}
+.st-key-page label:hover, .st-key-age label:hover, .st-key-reco label:hover{{border-color:{BLUE}}}
+.st-key-page label p{{font-weight:600;font-size:.95rem}}
+.st-key-page{{border-bottom:1px solid {PALE};padding-bottom:12px;margin-bottom:4px}}
+/* cartes */
+div[data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"].st-key-card,
+.stVerticalBlock[class*="st-key-carte"]{{border-color:{PALE}!important;border-radius:6px}}
+div[class*="st-key-carte"]{{border:1px solid #CFE0FA!important;border-radius:6px!important;padding:18px 20px!important}}
+.chip{{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.72rem;font-weight:600;margin-bottom:2px;cursor:help}}
+.chip.age{{background:{PALE};color:{BLUE};border:1px solid #C2DBFF}}
+.chip.tous{{background:{LIGHT};color:#55556A;border:1px solid #E1E1E6}}
+.lecture{{font-size:.92rem;color:#33334D;margin:.1rem 0 .3rem}}
+/* chiffres-clés */
+.heros{{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:28px;align-items:center;margin:8px 0 18px}}
+.heros h2{{font-size:2.5rem!important;line-height:1.1;margin:0 0 6px;padding:0}}
+.heros .intro{{font-size:1rem;color:#33334D;margin-bottom:18px;max-width:760px}}
+.kpis{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.kpi{{border:1px solid {PALE};border-radius:6px;display:flex;flex-direction:column;background:#fff}}
+.kpi .corps{{padding:16px 16px 12px;flex:1}}
+.kpi .nombre{{font-weight:800;color:{BLUE};font-size:2.6rem;line-height:1;letter-spacing:-.03em}}
+.kpi .texte{{font-size:.9rem;color:{NAVY};margin:10px 0 8px;line-height:1.35}}
+.kpi .pied{{background:{NAVY};color:#fff;font-weight:700;font-size:.78rem;padding:9px 14px;border-radius:0 0 6px 6px}}
+.decor img{{width:100%;max-width:330px;display:block;margin:auto}}
+.st-key-carte_r0 h4,.st-key-carte_r1 h4,.st-key-carte_r2 h4,.st-key-carte_r3 h4{{font-size:1rem!important}}
+.etiquette{{font-weight:800;color:{NAVY};font-size:.95rem}}
+.etiquette span{{font-weight:500;color:#55556A;font-size:.8rem;margin-left:10px}}
+/* bouton flèche des cartes et boutons bleus */
+div[class*="st-key-go_"] button{{background:{PALE};border:none;color:{BLUE};width:46px;height:46px;font-size:1.3rem;border-radius:3px;float:right}}
+div[class*="st-key-go_"] button:hover{{background:#C2DBFF;color:{BLUE}}}
+.stDownloadButton button, div[class*="st-key-pdf_make"] button{{background:{BLUE};color:#fff;border:none;border-radius:3px;font-weight:600}}
+.stDownloadButton button:hover, div[class*="st-key-pdf_make"] button:hover{{background:{DEEP};color:#fff}}
+div[data-testid="stExpander"] details{{border:none;border-top:1px solid {PALE};border-radius:0}}
+div[data-testid="stExpander"] summary p{{font-size:.84rem;color:{BLUE};font-weight:600}}
+div[data-testid="stAlert"]{{background:{PALE};color:{NAVY};border-radius:4px}}
+h4{{font-size:1rem!important;line-height:1.35!important}}
+span[data-baseweb=tag]{{background:{BLUE}!important}}
+div[class*="st-key-go_"]{{width:100%}}
+div[class*="st-key-go_"] .stButton{{display:flex;justify-content:flex-end;width:100%}}
+div[class*="st-key-go_"] button p{{font-size:1.35rem!important;font-weight:700}}
+div[class*="st-key-carte_r"] p{{font-size:.95rem}}
+.pied-page{{margin-top:40px;padding-top:12px;border-top:1px solid {PALE};font-size:.75rem;color:#8A8A9A}}
+@media (max-width:900px){{.heros{{grid-template-columns:1fr}}.decor{{display:none}}.kpis{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+@media (max-width:640px){{.block-container{{padding-left:.8rem;padding-right:.8rem}}.heros h2{{font-size:1.8rem!important}}
+  .kpi .nombre{{font-size:2rem}}.entete img{{height:44px}}.entete .titre{{font-size:1.15rem}}.entete{{gap:14px}}}}
 </style>''', unsafe_allow_html=True)
 
 
@@ -105,7 +176,7 @@ def long_data():
 
 
 @st.cache_data(show_spinner=False)
-def _catalog(age, _schema='v1'):
+def _catalog(age, _schema='v3'):
     return at.catalog(barometer(), survey()[0], long_data(), age)
 
 
@@ -115,15 +186,19 @@ def catalog(age):
 
 
 # ---------------------------------------------------------------- graphiques
-GREY = '#8A8F8C'
-GOLD = '#B08B50'
-BLUE = '#477EB2'
 LAYOUT = dict(hoverlabel=HOVERLABEL, margin=dict(l=0, r=60, t=10, b=20), paper_bgcolor='rgba(0,0,0,0)',
-              plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Arial', size=12, color=TEXT), separators=', ')
+              plot_bgcolor='rgba(0,0,0,0)', font=dict(family='Plus Jakarta Sans, Arial, sans-serif', size=12, color=NAVY),
+              separators=', ')
+GRID = '#EEF1F6'
 CONFIG = {'displayModeBar': False}
-NOFILTER = 'Ce graphique montre tous les âges ; le filtre Âge ne s’applique pas.'
-EXTERNAL = 'Source externe : le filtre Âge ne s’applique pas.'
-BANNER_COLORS = {'Sans étiquette': GREY, 'Bandeau de vérification': NEUTRAL, 'Note de la communauté': GOLD}
+BANNER_COLORS = {'Sans étiquette': GREY, 'Bandeau de vérification': BLUE, 'Note de la communauté': NAVY}
+YEAR_COLORS = {'2023': GREY, '2025': BLUE}
+REUTERS_BREAK_TEXT = 'méthode changée en 2021'
+TV_BREAK_TEXT = 'mesure changée en 2020'
+
+
+def recording():
+    return isinstance(st, Recorder)
 
 
 def label(text, width=34):
@@ -152,19 +227,26 @@ def hbars(t, key, unit=' %', xmax=100, digits=1, sort=True):
     if sort:
         t = t.sort_values('value', ascending=False, na_position='last', kind='stable')
     shown = t[t.value.notna()]
-    fig = go.Figure(go.Bar(
-        x=shown.value, y=[label(r) for r in shown.row], orientation='h', marker_color=NEUTRAL, showlegend=False,
-        text=[fr(v, digits) + unit for v in shown.value], textposition='outside', cliponaxis=False,
-        customdata=[n_text(n) for n in shown.n],
-        hovertemplate='%{y}<br><b>%{text}</b><br>n = %{customdata}<extra></extra>'))
-    fig.update_layout(bargap=0.35, xaxis=dict(range=[0, xmax], ticksuffix=unit, showgrid=True, gridcolor='#E6ECEA'),
-                      yaxis=dict(autorange='reversed', automargin=True))
-    show(fig, key, max(170, 38 * len(shown) + 60))
+    if recording():
+        st.chart('hbars', shown, unit=unit, xmax=xmax, digits=digits)
+    else:
+        fig = go.Figure(go.Bar(
+            x=shown.value, y=[label(r) for r in shown.row], orientation='h', marker_color=BLUE, showlegend=False,
+            text=[fr(v, digits) + unit for v in shown.value], textposition='outside', cliponaxis=False,
+            textfont=dict(color=NAVY), customdata=[n_text(n) for n in shown.n],
+            hovertemplate='%{y}<br><b>%{text}</b><br>n = %{customdata}<extra></extra>'))
+        fig.update_layout(bargap=0.38, xaxis=dict(range=[0, xmax], ticksuffix=unit, showgrid=True, gridcolor=GRID),
+                          yaxis=dict(autorange='reversed', automargin=True))
+        show(fig, key, max(170, 34 * len(shown) + 60))
     masked_note(t)
 
 
 def gbars(t, order, colors, key, unit=' %', xmax=100, digits=1, overlay=False):
     """Barres horizontales groupées : la couleur porte le sens (année, étiquette, groupe comparé)."""
+    if recording():
+        st.chart('gbars', t, order=order, colors=colors, unit=unit, xmax=xmax, digits=digits)
+        masked_note(t)
+        return
     fig = go.Figure()
     rows = [label(r) for r in dict.fromkeys(t.row)]
     for s in order:
@@ -172,50 +254,94 @@ def gbars(t, order, colors, key, unit=' %', xmax=100, digits=1, overlay=False):
         fig.add_trace(go.Bar(
             x=sub.value, y=[label(r) for r in sub.row], orientation='h', name=s, marker_color=colors[s],
             text=[fr(v, digits) + unit for v in sub.value], textposition='outside', cliponaxis=False,
-            customdata=[n_text(n) for n in sub.n],
+            textfont=dict(color=NAVY), customdata=[n_text(n) for n in sub.n],
             hovertemplate='%{y}<br>%{fullData.name} : <b>%{text}</b><br>n = %{customdata}<extra></extra>'))
-    fig.update_layout(barmode='overlay' if overlay else 'group', bargap=0.35 if overlay else 0.28, bargroupgap=0.06, showlegend=len(order) > 1,
-                      legend=dict(orientation='h', y=1.0, yanchor='bottom', x=0, xanchor='left'),
-                      xaxis=dict(range=[0, xmax], ticksuffix=unit, showgrid=True, gridcolor='#E6ECEA'),
+    fig.update_layout(barmode='overlay' if overlay else 'group', bargap=0.35 if overlay else 0.28, bargroupgap=0.06,
+                      showlegend=len(order) > 1, legend=dict(orientation='h', y=1.0, yanchor='bottom', x=0, xanchor='left'),
+                      xaxis=dict(range=[0, xmax], ticksuffix=unit, showgrid=True, gridcolor=GRID),
                       yaxis=dict(autorange='reversed', categoryorder='array', categoryarray=rows, automargin=True))
-    per_row = 38 if overlay else 23 * len(order) + 22
-    show(fig, key, max(230, per_row * len(rows) + 80), top=40 if len(order) > 1 else 10)
+    per_row = 34 if overlay else 21 * len(order) + 20
+    show(fig, key, max(220, per_row * len(rows) + 80), top=40 if len(order) > 1 else 10)
     masked_note(t)
 
 
-def lines(t, colors, key, unit, ymax, text=None, labelled=None, vline=None, height=330):
-    """Courbes : seulement pour les séries dans le temps."""
+def ends(t, brk):
+    """Années étiquetées : début et fin de chaque période."""
+    return {y for segs in at.periods(t, brk).values() for seg in segs for y, _ in seg}
+
+
+def lines(t, colors, key, unit, ymax, brk, brk_text, text=None, height=310, ytitle=None):
+    """Courbes (séries dans le temps) : deux segments séparés, sans trait entre eux, à la rupture `brk`."""
     text = text or (lambda v: fr(v, 0) + unit)
+    labelled = ends(t, brk)
+    if recording():
+        st.chart('lines', t, colors=colors, unit=unit, ymax=ymax, brk=brk, brk_text=brk_text, text=text,
+                 labelled=labelled, ytitle=ytitle)
+        return
     fig = go.Figure()
     for s, color in colors.items():
         sub = t[t.series == s].sort_values('row')
-        shown = [text(v) if labelled is None or r in labelled else '' for r, v in zip(sub.row, sub.value)]
+        # un point vide entre les deux périodes : la courbe s'interrompt
+        x = list(sub.row[sub.row < brk]) + [brk - 0.5] + list(sub.row[sub.row >= brk])
+        y = list(sub.value[sub.row < brk]) + [None] + list(sub.value[sub.row >= brk])
+        shown = ['' if v is None or r not in labelled else text(v) for r, v in zip(x, y)]
         fig.add_trace(go.Scatter(
-            x=sub.row, y=sub.value, name=s, mode='lines+markers+text', line=dict(color=color, width=3),
-            marker=dict(size=7, color=color), text=shown, textposition='top center', textfont=dict(color=color, size=12),
-            customdata=[text(v) for v in sub.value],
+            x=x, y=y, name=s, mode='lines+markers+text', line=dict(color=color, width=3), connectgaps=False,
+            marker=dict(size=6, color=color), text=shown, textposition='top center', textfont=dict(color=NAVY, size=11),
+            customdata=['' if v is None else text(v) for v in y],
             hovertemplate='%{x} · %{fullData.name}<br><b>%{customdata}</b><extra></extra>'))
-    if vline:
-        fig.add_vline(x=vline[0], line_dash='dot', line_color='#9AA3A0')
-        fig.add_annotation(x=vline[0], y=ymax * 0.06, text=vline[1], showarrow=False, xanchor='left', xshift=4,
-                           font=dict(size=11, color='#5F6B67'), align='left')
+    fig.add_vline(x=brk - 0.5, line_dash='dot', line_color='#8A8A9A')
+    fig.add_annotation(x=brk - 0.5, y=ymax * 0.01, yanchor='bottom', text=brk_text, showarrow=False, xanchor='left',
+                       xshift=4, font=dict(size=10, color='#55556A'), bgcolor='rgba(255,255,255,.85)')
     fig.update_layout(showlegend=len(colors) > 1, legend=dict(orientation='h', y=1.0, yanchor='bottom', x=0),
                       xaxis=dict(tickmode='array', tickvals=sorted(t.row.unique()), showgrid=False),
                       yaxis=dict(range=[0, ymax], ticksuffix=unit if unit.strip() == '%' else '', showgrid=True,
-                                 gridcolor='#E6ECEA'))
+                                 gridcolor=GRID, title=ytitle))
     show(fig, key, height, top=30)
 
 
-def badge(*texts, warn=False):
-    cls = 'pastille alerte' if warn else 'pastille'
-    st.markdown(' '.join(f'<span class="{cls}">{t}</span>' for t in texts), unsafe_allow_html=True)
+def chip(filtre):
+    """Petite puce discrète : « Filtre Âge » (bleu clair) ou « Tous âges » (gris) ; l'explication au survol."""
+    text, applied = filtre
+    name = ('Filtre Âge (en partie)' if 'sauf' in text else 'Filtre Âge') if applied else 'Tous âges'
+    return f'<span class="chip {"age" if applied else "tous"}" title="{text}">{name}</span>'
+
+
+def head(title, filtre, level=3):
+    """Haut de carte : puce filtre puis titre court."""
+    if recording():
+        st.subheader(title)
+        st.badges([], False, filtre)
+        return
+    st.markdown(chip(filtre), unsafe_allow_html=True)
+    st.markdown(f'{"#" * level} {title}')
+
+
+def fb(cat, key, age):
+    return at.age_badge(cat[key]['filtre'], age)
 
 
 def lecture(text):
-    st.markdown(f'**Lecture.** {text}')
+    if recording():
+        st.markdown(f'**Lecture.** {text}')
+    else:
+        st.markdown(f'<div class="lecture">{text}</div>', unsafe_allow_html=True)
+
+
+def details(*lines, source=None, filtre=None):
+    """Précisions de fiabilité, repliées sous le graphique (une puce par ligne)."""
+    bits = [l for l in lines if l]
+    if filtre:
+        bits.append(f'Filtre Âge : {filtre[0][0].lower() + filtre[0][1:]}.')
+    if source:
+        bits.append(f'Source : {source}.')
+    with st.expander('Sources et précisions'):
+        st.caption('\n'.join(f'- {b}' for b in bits))
 
 
 def csv_button(cat, page, key, label='Télécharger les chiffres de cette page (CSV)'):
+    if recording():
+        return
     table = at.export(cat)
     if page:
         table = table[table.page == page]
@@ -227,9 +353,116 @@ def who_of(age):
     return 'tous âges' if age == at.ALL_AGES else age
 
 
+def span(seg, fmt):
+    (y0, v0), (y1, v1) = seg
+    return f'{fmt(v0)} → {fmt(v1)} ({y0}–{y1})'
+
+
+def p0(v):
+    return pct(v, 0)
+
+
+# ---------------------------------------------------------------- enregistreur (export PDF)
+class Recorder:
+    """Remplace `st` le temps de rejouer une page : garde les textes, pastilles et tableaux, sans rien afficher.
+
+    Les widgets renvoient les valeurs choisies (`state`) : le PDF suit les mêmes filtres que l'écran.
+    """
+
+    def __init__(self, state):
+        self.state, self.items = state, []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def _add(self, kind, **data):
+        self.items.append(dict(kind=kind, **data))
+
+    def container(self, border=False, **_):
+        return Card(self) if border else self
+
+    def columns(self, spec, **_):
+        return [self] * (spec if isinstance(spec, int) else len(spec))
+
+    def radio(self, label, options, key=None, **_):
+        return self.state.get(key, options[0])
+
+    def selectbox(self, label, options, key=None, **_):
+        return self.state.get(key, options[0])
+
+    def multiselect(self, label, options, default=None, key=None, **_):
+        return self.state.get(key, default or [])
+
+    def button(self, *a, **k):
+        return False
+
+    def subheader(self, text, **_):
+        self._add('title', text=text)
+
+    def markdown(self, text, **_):
+        self._add('text', text=text)
+
+    def caption(self, text, **_):
+        self._add('caption', text=text)
+
+    def expander(self, label, **_):
+        self._add('sub', text=label)
+        return self
+
+    def info(self, text, **_):
+        self._add('info', text=text)
+
+    def warning(self, text, **_):
+        self._add('warning', text=text)
+
+    def metric(self, label, value, **_):
+        self._add('text', text=f'**{value}** {label}')
+
+    def chart(self, kind, table, **params):
+        self._add('chart', chart=kind, table=table, **params)
+
+    def badges(self, texts, warn, filtre):
+        self._add('badges', texts=list(texts), warn=warn, filtre=filtre)
+
+    def html_figures(self, figures):
+        self._add('figures', figures=figures)
+
+    def __getattr__(self, name):  # plotly_chart, download_button, divider… : rien à garder
+        return lambda *a, **k: None
+
+
+class Card:
+    def __init__(self, rec):
+        self.rec = rec
+
+    def __enter__(self):
+        self.rec._add('card')
+        return self.rec
+
+    def __exit__(self, *exc):
+        self.rec._add('end')
+        return False
+
+
+def record_page(name, state):
+    """Rejoue la page `name` avec les filtres `state` ; renvoie la liste des éléments (texte, pastilles, tableaux)."""
+    global st
+    real, rec = st, Recorder(state)
+    st = rec  # shortcut: échange le module global le temps du rendu ; sûr car un rendu Streamlit est séquentiel
+    try:
+        PAGE_FUNCS[name](state['age'])
+    finally:
+        st = real
+    return rec.items
+
+
 # ---------------------------------------------------------------- navigation
 PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode']
 RECOS = ['R1 · Bandeau de vérification', 'R2 · Vidéo courte', 'R3 · Éducation aux médias', 'R4 · Transparence']
+ALL_AGES_BADGE = at.age_badge('tous')
 
 
 def open_reco(reco):
@@ -237,149 +470,142 @@ def open_reco(reco):
     st.session_state['reco'] = reco
 
 
+def card(key=None):
+    return st.container(border=True, key=key)
+
+
 # ---------------------------------------------------------------- 0 · L'essentiel
 CARDS = [
     ('Défendre l’affichage rapide d’un bandeau de vérification sur les contenus signalés comme faux',
      'Avec un bandeau, 38,9 % jugent exacte une fausse publication, contre 43,2 % sans étiquette.', 'moyenne'),
     ('Encourager l’audiovisuel public à produire de l’information en vidéo courte pour les 15–34 ans',
-     'Les 15–24 ans privilégient la vidéo ; ils font confiance à la télé publique mais la regardent peu.', 'faible'),
+     'Les 15–24 ans privilégient la vidéo ; les 18–24 ans font confiance à la télé publique mais la regardent peu.', 'faible'),
     ('Cibler l’éducation aux médias sur les 25–34 ans et sur les outils de vérification',
      'Les 25–34 ans jugent le moins bien (52,5 %) ; les outils de vérification sont mal connus.', 'faible'),
     ('Demander aux plateformes de la transparence, y compris pour les IA conversationnelles',
      'Aucune donnée publique ne mesure la part de faux vue sur chaque canal.', 'faible (manque de données)'),
 ]
+HOME_TITLE = 'Les jeunes, l’information et les réseaux sociaux'
 
 
 def page_home(age):
     cat = catalog(age)
     k = cat['K']['table']
     v = list(k.value)
-    st.subheader('Les jeunes s’informent surtout sur les réseaux sociaux, où l’information est plus risquée ; '
-                 'un bandeau de vérification aide un peu')
-    figures = [(pct(v[0]), 'des 15–24 ans s’informent chaque jour sur les réseaux sociaux (2025)'),
-               (pct(v[1]), 'des Français voient de fausses informations au moins chaque semaine'),
-               (pct(v[2]), 'acceptent en moyenne les fausses publications qu’on leur montre'),
-               (f'{fr(v[4] - v[3])} points', f'avec un bandeau de vérification ({pct(v[3])} → {pct(v[4])})')]
-    for col, (value, text) in zip(st.columns(4), figures):
-        col.markdown(f'<div class="chiffre"><div class="valeur">{value}</div><div>{text}</div></div>',
-                     unsafe_allow_html=True)
-    st.caption(f'Baromètre ARCOM 2025 (15–24 ans : n = {nfr(k.n[0])}) ; enquête ARCOM fausses informations, nov. 2025 '
-               f'(n = {nfr(k.n[1])} ; bandeau : {nfr(k.n[4])} jugements, sans étiquette : {nfr(k.n[3])}). '
-               'Ces chiffres sont ceux de la note : le filtre Âge ne s’applique pas.')
-    with st.container(border=True):
-        st.markdown('**Le message en trois phrases**')
-        st.markdown(
-            f'1. **La télévision perd du terrain, les réseaux sociaux en gagnent, surtout chez les jeunes** : '
-            f'{pct(v[0])} des 15–24 ans s’informent chaque jour sur les réseaux sociaux, contre 42,6 % par la télévision.\n'
-            f'2. **Cette information est plus risquée** : {pct(v[1])} des Français voient de fausses informations au moins '
-            f'chaque semaine, et {pct(v[2])} acceptent en moyenne les fausses publications qu’on leur montre.\n'
-            f'3. **Un levier simple a un effet mesuré** : un bandeau de vérification réduit de {fr(v[3] - v[4])} points la part '
-            f'des personnes qui croient une fausse publication ({pct(v[3])} → {pct(v[4])}).')
-    st.markdown('#### Quatre actions réalistes pour l’ARCOM')
+    figures = [(pct(v[0]), 'des 15–24 ans s’informent chaque jour sur les réseaux sociaux', 'Baromètre Arcom 2025',
+                at.age_badge('fixe')),
+               (pct(v[1]), 'des Français voient de fausses informations au moins chaque semaine', 'Enquête Arcom, nov. 2025',
+                ALL_AGES_BADGE),
+               (pct(v[2]), 'acceptent en moyenne les fausses publications qu’on leur montre', 'Enquête Arcom, nov. 2025',
+                ALL_AGES_BADGE),
+               (f'{fr(v[4] - v[3])} pts', f'avec un bandeau de vérification ({pct(v[3])} → {pct(v[4])})',
+                'Enquête Arcom, nov. 2025', ALL_AGES_BADGE)]
+    intro = ('Les jeunes s’informent surtout sur les réseaux sociaux, où l’on croise souvent de fausses informations. '
+             'Un bandeau de vérification aide un peu. Quatre actions pour l’Arcom.')
+    if recording():
+        st.subheader(HOME_TITLE)
+        st.markdown(intro)
+        st.html_figures([(f[0], f[1], f[3]) for f in figures])
+    else:
+        kpis = ''.join(f'<div class="kpi"><div class="corps">{chip(f[3])}<div class="nombre">{f[0]}</div>'
+                       f'<div class="texte">{f[1]}</div></div><div class="pied">{f[2]} →</div></div>' for f in figures)
+        st.markdown(f'<div class="heros"><div><h2>{HOME_TITLE}</h2><div class="intro">{intro}</div>'
+                    f'<div class="kpis">{kpis}</div></div><div class="decor"><img alt="" '
+                    f'src="{data_uri("chiffres-cles.svg", "image/svg+xml")}"></div></div>', unsafe_allow_html=True)
+    details(f'15–24 ans : n = {nfr(k.n[0])} (baromètre Arcom 2025). Enquête fausses informations : n = {nfr(k.n[1])} ; '
+            f'{nfr(k.n[4])} jugements avec bandeau, {nfr(k.n[3])} sans étiquette (étiquette tirée au hasard).',
+            'Ces chiffres sont ceux de la note ; ils ne changent pas avec le filtre Âge.',
+            source=f'{at.SRC_BARO25} ; {at.SRC_SURVEY}')
+    st.markdown('#### Quatre actions réalistes pour l’Arcom')
     for i, (reco, (title, fact, force)) in enumerate(zip(RECOS, CARDS)):
         if i % 2 == 0:
             cols = st.columns(2)  # une rangée par paire : l'ordre R1 → R4 reste juste sur portable
-        with cols[i % 2], st.container(border=True):
-            st.markdown(f'**{reco.split(" · ")[0]}. {title}**')
+        with cols[i % 2], card(f'carte_r{i}'):
+            if recording():
+                head(f'{reco.split(" · ")[0]}. {title}', ALL_AGES_BADGE)
+            else:
+                st.markdown(f'{chip(ALL_AGES_BADGE)} <span class="etiquette">{reco.split(" · ")[0]}'
+                            f'<span>Force de la preuve : {force}</span></span>', unsafe_allow_html=True)
+                st.markdown(f'#### {title}')
             st.markdown(fact)
-            badge(f'Force de la preuve : {force}')
-            st.button(f'Voir {reco.split(" · ")[0]} →', key=f'go_{i}', on_click=open_reco, args=(reco,))
-    csv_button(cat, 'L’essentiel', 'essentiel')
+            st.button('→', key=f'go_{i}', on_click=open_reco, args=(reco,), help=f'Voir {reco}')
 
 
 # ---------------------------------------------------------------- 1 · Constat
-MODE_NOW = 'Aujourd’hui (2025)'
-MODE_EVOLUTION = 'Évolution 2023→2025'
-YEAR_COLORS = {'2023': WAVE['2023'], '2025': NEUTRAL}
-
-
 def page_constat(age):
     cat = catalog(age)
     who = who_of(age)
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
+    left, right = st.columns(2, gap='medium')
+    with left, card():
         t = cat['C1']['table']
-        st.subheader('Les 15–34 ans regardent la télé deux fois moins qu’il y a dix ans')
-        badge('Séries 2014–2023', 'Rupture de mesure en mars 2020', warn=False)
-        lines(t, {'15–34 ans': NEUTRAL, '50 ans et plus': GREY, 'Ensemble (4 ans et plus)': BLUE}, 'c1', ' min', 380,
-              text=hm, labelled={2014, 2023}, vline=(2019.75, 'mars 2020 :<br>nouvelle mesure'))
-        g = lambda s, y: lookup(t, y, s)
-        lecture(f'Les 15–34 ans regardaient la télévision {hm(g("15–34 ans", 2014))} par jour en 2014 et '
-                f'{hm(g("15–34 ans", 2023))} en 2023 ; les 50 ans et plus, {hm(g("50 ans et plus", 2014))} puis '
-                f'{hm(g("50 ans et plus", 2023))}.')
-        st.caption('Durée d’écoute individuelle sur téléviseur. Depuis mars 2020, l’écoute hors domicile et sur les autres '
-                   'écrans est comptée (15 ans et plus). Les groupes 35–49 ans et 15–49 ans changent selon les années dans la '
-                   f'source : non affichés. {EXTERNAL} Source : {cat["C1"]["source"]}.')
-    with right, st.container(border=True):
+        p = at.periods(t, at.TV_BREAK)
+        young = p['15–34 ans']
+        head('Les 15–34 ans regardent de moins en moins la télévision', fb(cat, 'C1', age))
+        lines(t, {'15–34 ans': BLUE, '50 ans et plus': GREY, 'Ensemble (4 ans et plus)': NAVY}, 'c1', ' min', 380,
+              at.TV_BREAK, TV_BREAK_TEXT, text=hm, ytitle='minutes par jour')
+        lecture(f'15–34 ans : {span(young[0], hm)}, puis {span(young[1], hm)} par jour.')
+        old = p['50 ans et plus']
+        details('Minutes de télévision par jour et par personne.',
+                'Depuis mars 2020, Médiamétrie compte aussi l’écoute hors du domicile et sur les autres écrans : les durées '
+                'récentes sont plus élevées qu’avec l’ancienne mesure. La courbe est donc coupée en deux. De 2014 à 2023, '
+                f'les 15–34 ans passent de {hm(young[0][0][1])} à {hm(young[1][1][1])} : la baisse réelle est sans doute plus forte.',
+                f'50 ans et plus : {span(old[0], hm)}, puis {span(old[1], hm)}.',
+                'La source ne publie pas les 35–49 ans et les 15–49 ans de façon comparable chaque année ; ils ne sont pas montrés.',
+                source=cat['C1']['source'], filtre=fb(cat, 'C1', age))
+    with right, card():
         t = cat['C2']['table']
-        st.subheader('La télé recule, les réseaux sociaux ont doublé depuis 2013')
-        badge('Valeurs lues sur graphique', 'Changement de méthode en 2021', warn=True)
-        lines(t, {'Télévision': NEUTRAL, 'Réseaux sociaux': GOLD, 'Presse papier': GREY}, 'c2', ' %', 100,
-              vline=(2021, 'changement<br>de méthode'))
-        g = lambda s, y: lookup(t, y, s)
-        lecture(f'La part des Français qui utilisent la télévision pour s’informer dans la semaine passe de '
-                f'{pct(g("Télévision", 2013), 0)} (2013) à {pct(g("Télévision", 2025), 0)} (2025), celle des réseaux sociaux de '
-                f'{pct(g("Réseaux sociaux", 2013), 0)} à {pct(g("Réseaux sociaux", 2025), 0)}, celle de la presse papier de '
-                f'{pct(g("Presse papier", 2013), 0)} à {pct(g("Presse papier", 2025), 0)}.')
-        st.caption('Seules les années 2013, 2018, 2020, 2023, 2024 et 2025 sont lues ; panel en ligne d’environ 2 000 personnes. '
-                   f'{EXTERNAL} Source : {cat["C2"]["source"]}.')
+        p = at.periods(t, at.REUTERS_BREAK)
+        head('Les réseaux sociaux sont devenus une source d’information courante', fb(cat, 'C2', age))
+        lines(t, {'Télévision': BLUE, 'Réseaux sociaux': NAVY, 'Presse papier': GREY}, 'c2', ' %', 100,
+              at.REUTERS_BREAK, REUTERS_BREAK_TEXT, ytitle='% des personnes interrogées')
+        lecture(f'Réseaux sociaux : {span(p["Réseaux sociaux"][0], p0)}, puis {span(p["Réseaux sociaux"][1], p0)}.')
+        tv, pr = p['Télévision'], p['Presse papier']
+        details('Part des personnes interrogées qui ont utilisé ce média pour s’informer la semaine passée.',
+                f'Télévision : {span(tv[0], p0)}, puis {span(tv[1], p0)} ; presse papier : {span(pr[0], p0)}, puis {span(pr[1], p0)}.',
+                'Depuis 2021, Reuters garde aussi les personnes qui n’ont suivi aucune information le mois passé (2 à 3 % de '
+                'l’échantillon, retirées avant) : la courbe est coupée et les deux périodes ne se comparent pas.',
+                'Valeurs exactes des graphiques des rapports. Enquête en ligne YouGov, environ 2 000 personnes de 18 ans et '
+                'plus par an (973 en 2013).',
+                source=cat['C2']['source'], filtre=fb(cat, 'C2', age))
 
-    with st.container(border=True):
-        st.subheader('Les jeunes s’informent d’abord sur les réseaux sociaux, leurs aînés devant la télé')
-        mode = st.radio('Affichage', [MODE_NOW, MODE_EVOLUTION], horizontal=True, key='c3_mode')
-        now = cat['C3']['table']
+    with card():
+        now, before = cat['C3']['table'], cat['C3b']['table']
         s_, t_ = lookup(now, 'Réseaux sociaux', '2025'), lookup(now, 'Télévision', '2025')
-        if mode == MODE_NOW:
-            badge('Terrain 2025')
-            hbars(now, 'c3')
-            if None not in (s_, t_):
-                lecture(f'{who.capitalize()} (2025) : {pct(s_)} s’informent chaque jour sur les réseaux sociaux, '
-                        f'{"devant" if s_ > t_ else "derrière"} la télévision ({pct(t_)}).')
-        else:
-            badge('Comparaison prudente : deux enquêtes, deux saisons', warn=True)
-            before = cat['C3b']['table']
-            gbars(at.daily_evolution_from(before, now), ['2023', '2025'], YEAR_COLORS, 'c3_evo')
-            bits = [f'{ch.lower()} {pct(a)} → {pct(b)}' for ch in now.row
-                    for a, b in [(lookup(before, ch, '2023'), lookup(now, ch, '2025'))] if None not in (a, b)]
-            st.markdown(f'**Évolution 2023 → 2025 ({who}), usage quotidien :** ' + ' ; '.join(bits) + '.')
-            st.caption('Terrain 2023 : 22 novembre–20 décembre 2023 ; terrain 2025 : 16 juin–23 juillet 2025. '
-                       'En 2023, 133 personnes n’ont pas répondu pour les canaux en ligne (médias uniquement en ligne, moteurs de '
-                       'recherche, portails d’actualité, réseaux sociaux, plateformes vidéo) : ces barres portent sur les réponses '
-                       'valides. L’IA conversationnelle n’était pas proposée en 2023.')
-        st.caption(f'Plusieurs canaux possibles par personne · public : {who} · n = {n_text(now.n.max())} personnes en 2025 · '
-                   f'n de chaque barre au survol. Source : {cat["C3"]["source"]}.')
-
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
-        t = cat['C4']['table']
-        s_, t_ = lookup(t, 'Réseaux sociaux'), lookup(t, 'Télévision')
-        st.subheader('Le canal préféré : la télé reste en tête, sauf chez les plus jeunes'
-                     if not (s_ and t_ and s_ > t_) else 'Chez ce public, le canal préféré est un réseau social')
-        badge('Terrain 2025 seulement')
-        hbars(t, 'c4')
+        head('Les jeunes s’informent d’abord sur les réseaux sociaux, leurs aînés devant la télé', fb(cat, 'C3', age))
+        hbars(now, 'c3')
         if None not in (s_, t_):
-            lecture(f'Les réseaux sociaux sont le canal préféré de {pct(s_)} ({who}) ; la télévision de {pct(t_)}.')
-        st.caption(f'Un seul canal par personne, parmi celles qui s’informent régulièrement (question absente en 2023). '
-                   f'Source : {cat["C4"]["source"]}.')
-    with right, st.container(border=True):
+            lecture(f'{who.capitalize()} (2025) : réseaux sociaux {pct(s_)}, télévision {pct(t_)}, chaque jour.')
+        bits = [f'{ch.lower()} {pct(a)} → {pct(b)}' for ch in now.row
+                for a, b in [(lookup(before, ch, '2023'), lookup(now, ch, '2025'))] if None not in (a, b)]
+        pref = cat['C4']['table']
+        details(f'Plusieurs canaux possibles par personne ; n = {n_text(now.n.max())} personnes en 2025 ({who}) ; n de chaque '
+                'barre au survol.',
+                f'Canal préféré (un seul) : réseaux sociaux {pct(lookup(pref, "Réseaux sociaux"))}, télévision '
+                f'{pct(lookup(pref, "Télévision"))} ({who}).',
+                f'Évolution 2023 → 2025 ({who}), à lire avec prudence (enquêtes d’hiver 2023 et d’été 2025 ; 133 personnes sans '
+                'réponse pour les canaux en ligne en 2023 ; IA absente en 2023) : ' + ' ; '.join(bits) + '.',
+                source=cat['C3']['source'], filtre=fb(cat, 'C3', age))
+
+    with card():
         t = cat['C5']['table']
         top = t[t.value.notna()].head(4)
-        st.subheader(f'{top.row.iloc[0]} et {top.row.iloc[1]} en tête des plateformes utilisées chaque jour ({who})')
-        badge('Terrain 2025 seulement')
+        head(f'{top.row.iloc[0]}, {top.row.iloc[1]} et {top.row.iloc[2]} : les plateformes les plus utilisées chaque jour',
+             fb(cat, 'C5', age))
         hbars(t, 'c5')
-        lecture('Les plus utilisées chaque jour : ' + ', '.join(f'{r.row} {pct(r.value)}' for r in top.itertuples()) + '.')
-        st.caption(f'Usage quotidien en général, tous motifs confondus. Source : {cat["C5"]["source"]}.')
+        lecture(f'{who.capitalize()} : ' + ', '.join(f'{r.row} {pct(r.value)}' for r in top.itertuples()) + '.')
+        details('Usage quotidien en général, pour tous motifs (pas seulement l’information) ; n au survol.',
+                source=cat['C5']['source'], filtre=fb(cat, 'C5', age))
 
-    with st.container(border=True):
+    with st.expander('Autres graphiques : canal préféré, média le plus cité'):
+        t = cat['C4']['table']
+        head(f'Canal préféré pour s’informer ({who}, 2025)', fb(cat, 'C4', age), level=4)
+        hbars(t, 'c4')
+        st.caption(f'Un seul canal par personne, parmi celles qui s’informent régulièrement. Source : {cat["C4"]["source"]}.')
         t = cat['C6']['table']
-        st.subheader('Chez les 15–24 ans, les réseaux sociaux ont dépassé la télé comme média le plus cité')
-        badge('Question reformulée en 2025', warn=True)
+        head('15–24 ans : le média le plus cité chaque année', fb(cat, 'C6', age), level=4)
         hbars(t, 'c6', sort=False, digits=0)
-        lecture('Chez les 15–24 ans en France, le média le plus cité pour s’informer est la télévision en 2022 ('
-                + pct(t.value[0], 0) + '), puis les réseaux sociaux en 2023 (' + pct(t.value[1], 0) + ') et 2025 ('
-                + pct(t.value[2], 0) + ').')
-        st.caption(f'Une barre par année : le média le plus cité cette année-là. {EXTERNAL} Source : {cat["C6"]["source"]}.')
-    csv_button(cat, 'Constat', 'constat')
+        st.caption('La question de 2025 n’est pas tout à fait celle de 2022 et 2023 : comparaison prudente. '
+                   f'Source : {cat["C6"]["source"]}.')
 
 
 # ---------------------------------------------------------------- 2 · Problème
@@ -387,81 +613,68 @@ def page_probleme(age):
     cat = catalog(age)
     who = who_of(age)
     full, _ = survey()
-    st.caption(f'Enquête ARCOM « Les Français et les fausses informations » · 14–26 novembre 2025 · n = {nfr(len(full))} · '
-               '10 publications testées (7 fausses, 3 vraies)')
-    names = list(at.INDICATORS)
-    ind = st.selectbox('Indicateur (graphiques P1 et P3)', names, key='indicator')
-    overall = at.indicator(full, ind)['percent']
+    with card():
+        t = cat['P4']['table']
+        head('Ceux qui s’informent chaque jour sur les réseaux voient plus de fausses informations', fb(cat, 'P4', age))
+        gbars(t, ['Chaque jour', 'Rarement ou jamais'], {'Chaque jour': BLUE, 'Rarement ou jamais': GREY}, 'p4')
+        g = lambda r, s: pct(lookup(t, r, s))
+        lecture(f'Fausses informations vues chaque semaine : {g(t.row[0], "Chaque jour")} chez les usagers quotidiens des '
+                f'réseaux, {g(t.row[0], "Rarement ou jamais")} chez les autres.')
+        details(f'Usagers quotidiens n = {nfr(t.n[0])} ; rarement ou jamais n = {nfr(t.n[1])}.',
+                'Lien observé entre deux groupes, pas une preuve de cause.',
+                f'Enquête Arcom du 14 au 26 novembre 2025, n = {nfr(len(full))}, 10 publications testées (7 fausses, 3 vraies).',
+                source=at.SRC_SURVEY, filtre=fb(cat, 'P4', age))
 
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
-        t = cat[f'P1:{ind}']['table']
-        hi, lo = t.iloc[0], t[t.value.notna()].iloc[-1]
-        st.subheader(f'{ind} : le plus chez les {hi.row}, le moins chez les {lo.row}')
-        hbars(t, 'p1')
-        lecture(f'{ind} : {pct(hi.value)} des {hi.row}, {pct(lo.value)} des {lo.row} ; {pct(overall)} pour l’ensemble.')
-        st.caption(f'n de chaque groupe au survol. {NOFILTER}')
-    with right, st.container(border=True):
-        t = cat[f'P3:{ind}']['table']
-        shown = t[t.value.notna()]
-        st.subheader(f'Selon le canal préféré : {shown.row.iloc[0].lower()} en tête' if len(shown)
-                     else 'Selon le canal préféré')
-        hbars(t, 'p3')
-        soc, tv = lookup(t, 'Réseaux sociaux'), lookup(t, 'Télévision')
-        if None not in (soc, tv):
-            lecture(f'{ind} ({who}) : {pct(soc)} chez ceux qui préfèrent les réseaux sociaux, {pct(tv)} chez ceux qui '
-                    'préfèrent la télévision.')
-        st.caption(f'Public : {who}. Comparaison simple : elle ne prouve pas que le canal est la cause.')
+    with card():
+        names = list(at.INDICATORS)
+        ind = st.selectbox('Indicateur', names, key='indicator')
+        overall = at.indicator(full, ind)['percent']
+        left, right = st.columns(2, gap='large')
+        with left:
+            t = cat[f'P1:{ind}']['table']
+            hi, lo = t.iloc[0], t[t.value.notna()].iloc[-1]
+            head(f'Par âge : le plus chez les {hi.row}', fb(cat, f'P1:{ind}', age), level=4)
+            hbars(t, 'p1')
+            lecture(f'{pct(hi.value)} des {hi.row}, {pct(lo.value)} des {lo.row} ; {pct(overall)} pour l’ensemble.')
+        with right:
+            t = cat[f'P3:{ind}']['table']
+            shown = t[t.value.notna()]
+            head(f'Selon le canal préféré ({who})', fb(cat, f'P3:{ind}', age), level=4)
+            hbars(t, 'p3')
+            soc, tv = lookup(t, 'Réseaux sociaux'), lookup(t, 'Télévision')
+            if None not in (soc, tv):
+                lecture(f'Réseaux sociaux {pct(soc)}, télévision {pct(tv)}.')
+        details('n de chaque groupe au survol. Comparaison simple de groupes : elle ne prouve pas que le canal est la cause.',
+                'Juger correctement : une fausse publication dite « plutôt inexacte » ou « inexacte » ; une vraie dite « exacte » '
+                'ou « plutôt exacte ».',
+                'Le graphique par âge montre tous les âges ; celui par canal suit le filtre Âge.',
+                source=at.SRC_SURVEY)
 
-    with st.container(border=True):
+    with st.expander('Autres graphiques : jugement par publication, test de l’OCDE, confiance dans l’information'):
         t = cat['P2']['table']
-        st.subheader('Les fausses publications sont moins bien jugées que les vraies')
-        gbars(t, ['Fausse', 'Vraie'], {'Fausse': FALSE, 'Vraie': TRUE}, 'p2', overlay=True)
+        head('Les fausses publications sont moins bien jugées que les vraies', fb(cat, 'P2', age), level=4)
+        gbars(t, ['Fausse', 'Vraie'], {'Fausse': GREY, 'Vraie': BLUE}, 'p2', overlay=True)
         sub = at.survey_age(full, age)
         f_ = at.indicator(sub, at.CORRECT_FALSE)['percent']
         v_ = at.indicator(sub, 'Juge correctement les vraies publications')['percent']
-        fi = t[(t.series == 'Fausse') & t.value.notna()]
-        lecture(f'En moyenne ({who}), {pct(f_)} jugent correctement les fausses publications (de {pct(fi.value.min())} à '
-                f'{pct(fi.value.max())} selon la publication) et {pct(v_)} les vraies.')
-        st.caption('Fausse : correcte si jugée « plutôt inexacte » ou « inexacte ». Vraie : correcte si jugée « exacte » ou '
-                   f'« plutôt exacte ». Public : {who} ; n au survol.')
-
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
-        t = cat['P4']['table']
-        st.subheader('Usagers quotidiens des réseaux : plus exposés, plus de partages, un jugement un peu moins bon')
-        gbars(t, ['Chaque jour', 'Rarement ou jamais'], {'Chaque jour': NEUTRAL, 'Rarement ou jamais': GREY}, 'p4')
-        g = lambda r, s: pct(lookup(t, r, s))
-        lecture(f'Parmi ceux qui s’informent chaque jour sur les réseaux sociaux (n = {nfr(t.n[0])}), '
-                f'{g(t.row[0], "Chaque jour")} voient de fausses informations chaque semaine, contre '
-                f'{g(t.row[0], "Rarement ou jamais")} chez ceux qui s’en servent rarement ou jamais (n = {nfr(t.n[1])}).')
-        st.caption(f'Association observée, pas une preuve de cause. {NOFILTER}')
-    with right, st.container(border=True):
+        lecture(f'En moyenne ({who}), {pct(f_)} jugent correctement les fausses publications et {pct(v_)} les vraies.')
         t = cat['P5']['table']
-        st.subheader('La France sous la moyenne des 21 pays au test vrai / faux de l’OCDE')
-        badge('2024 seulement')
-        gbars(t, ['France', 'Moyenne des 21 pays'], {'France': NEUTRAL, 'Moyenne des 21 pays': GREY}, 'p5',
-              unit='', digits=1)
-        fr_ = t[(t.series == 'France') & (t.row != t.row[0])]
-        low = fr_.sort_values('value').iloc[0]
-        lecture(f'La France obtient {fr(lookup(t, t.row[0], "France"))} sur 100, contre '
-                f'{fr(lookup(t, t.row[0], "Moyenne des 21 pays"))} en moyenne dans 21 pays ; les {low.row} français ont le '
-                f'score le plus bas ({fr(low.value)}).')
-        st.caption(f'Score sur 100 (part de bonnes réponses au test). {EXTERNAL} Source : {cat["P5"]["source"]}.')
-
-    with st.container(border=True):
-        t = cat['P6']['table']
-        lc = cat['P6b']['table']
-        st.subheader('La confiance dans l’information a baissé en dix ans')
-        badge('Valeurs lues sur graphique', 'Changement d’échantillonnage en 2021', warn=True)
-        lines(t, {'Ensemble': NEUTRAL}, 'p6', ' %', 60, vline=(2021, 'changement<br>d’échantillonnage'), height=290)
-        lecture(f'{pct(lookup(t, 2025, "Ensemble"), 0)} des Français font confiance à l’information « la plupart du temps » '
-                f'en 2025, contre {pct(lookup(t, 2015, "Ensemble"), 0)} en 2015.')
-        st.markdown(f'En janvier 2026, {pct(lookup(lc, "Réseaux sociaux"), 0)} des Français font confiance aux réseaux sociaux '
-                    f'pour s’informer, contre {pct(lookup(lc, "Journaux télévisés"), 0)} aux journaux télévisés '
-                    f'(La Croix – Verian, 1 500 personnes).')
-        st.caption(f'Seules les années lues sont tracées. {EXTERNAL} Sources : {cat["P6"]["source"]} ; {cat["P6b"]["source"]}.')
-    csv_button(cat, 'Problème', 'probleme')
+        head('La France un peu sous la moyenne des 21 pays au test vrai / faux de l’OCDE', fb(cat, 'P5', age), level=4)
+        gbars(t, ['France', 'Moyenne des 21 pays'], {'France': BLUE, 'Moyenne des 21 pays': GREY}, 'p5', unit='', digits=1)
+        st.caption(f'France {fr(lookup(t, t.row[0], "France"))} sur 100, moyenne des 21 pays '
+                   f'{fr(lookup(t, t.row[0], "Moyenne des 21 pays"))}. '
+                   'Score sur 100 (part de bonnes réponses), adultes de 18 ans et plus, 2024. '
+                   f'Source : {cat["P5"]["source"]}.')
+        t, lc = cat['P6']['table'], cat['P6b']['table']
+        p = at.periods(t, at.REUTERS_BREAK)['Ensemble']
+        head('Confiance dans l’information « la plupart du temps »', fb(cat, 'P6', age), level=4)
+        lines(t, {'Ensemble': BLUE}, 'p6', ' %', 60, at.REUTERS_BREAK, REUTERS_BREAK_TEXT, height=260,
+              ytitle='% des personnes interrogées')
+        lecture(f'{p0(lookup(t, 2025, "Ensemble"))} en 2025 ; avant le changement de méthode, {span(p[0], p0)}. En janvier 2026, '
+                f'{p0(lookup(lc, "Réseaux sociaux"))} font confiance aux réseaux sociaux pour s’informer, '
+                f'{p0(lookup(lc, "Journaux télévisés"))} aux journaux télévisés.')
+        st.caption(f'Sources : {cat["P6"]["source"]} (valeurs exactes 2015–2025, page France 2026) ; {cat["P6b"]["source"]} '
+                   '(enquête en ligne, 1 500 personnes).')
 
 
 # ---------------------------------------------------------------- 3 · Recommandations
@@ -469,241 +682,213 @@ LABEL_CHOICES = ['Bandeau de vérification', 'Note de la communauté', 'Sans ét
 
 
 def action_box(action, force):
-    st.info(f'**Ce que l’ARCOM peut faire.** {action}')
-    badge(f'Force de la preuve : {force}')
-
-
-def limit(text):
-    st.warning(f'**Limite.** {text}')
+    st.info(f'**Ce que l’Arcom peut faire.** {action}  \nForce de la preuve : {force}.')
 
 
 def reco_r1(cat, age, who):
     action_box('Porter cette recommandation auprès de la Commission et des plateformes (évaluations des risques, codes de '
                'conduite), avec des bandeaux établis par des vérificateurs ou des experts, et demander que leur efficacité '
-               'soit évaluée.', 'moyenne (expérience dans l’enquête + études extérieures, mais pas une plateforme réelle)')
+               'soit évaluée.', 'moyenne')
     pooled, post = cat['R1']['table'], cat['R1post']['table']
-    with st.container(border=True):
-        st.subheader('Avec un bandeau de vérification, moins de personnes croient une fausse publication')
-        st.caption('Chaque personne voyait chaque publication au hasard avec un bandeau, une note de la communauté ou sans '
-                   'étiquette : les groupes sont comparables. Part qui juge exactes les fausses publications 1 à 6.')
-        chosen = st.multiselect('Étiquettes à comparer, publication par publication', LABEL_CHOICES,
+    with card():
+        head('Avec un bandeau de vérification, moins de personnes croient une fausse publication', fb(cat, 'R1', age))
+        chosen = st.multiselect('Étiquettes comparées', LABEL_CHOICES,
                                 default=['Bandeau de vérification', 'Sans étiquette'], key='r1_labels')
         order = [l for l in LABEL_CHOICES if l in chosen] or ['Sans étiquette']
         left, right = st.columns([2, 3], gap='large')
         with left:
-            st.markdown(f'**Ensemble des six fausses publications ({who})**')
+            st.markdown(f'**Six fausses publications ensemble ({who})**')
             hbars(pooled, 'r1_pooled')
-            st.caption('n = nombre de jugements (personnes × publications), au survol.')
         with right:
             st.markdown('**Publication par publication**')
-            colors = BANNER_COLORS if len(order) > 1 else {order[0]: NEUTRAL}
+            colors = BANNER_COLORS if len(order) > 1 else {order[0]: BLUE}
             gbars(post[post.series.isin(order)], order, colors, 'r1_post')
         b, n_ = lookup(pooled, 'Bandeau de vérification'), lookup(pooled, 'Sans étiquette')
         wide = post.pivot(index='row', columns='series', values='value')
         lower = int((wide['Bandeau de vérification'] < wide['Sans étiquette']).sum())
         if None not in (b, n_):
-            lecture(f'Avec un bandeau, {pct(b)} jugent exactes les fausses publications, contre {pct(n_)} sans étiquette '
-                    f'({fr(b - n_)} points) ; le bandeau fait mieux pour {lower} publication(s) sur {len(wide)}. '
-                    'La note de la communauté ne fait pas reculer la croyance en moyenne.')
-        st.caption(f'Public : {who}.')
-    left, right = st.columns([3, 2], gap='large')
-    with left, st.container(border=True):
+            lecture(f'Avec un bandeau, {pct(b)} jugent exactes les fausses publications, contre {pct(n_)} sans étiquette ; '
+                    f'mieux pour {lower} publications sur {len(wide)}.')
         t = cat['R1age']['table']
-        st.subheader('À titre de piste : l’effet du bandeau semble plus net chez les 25–34 ans, faible chez les 15–24 ans')
-        badge('Piste, pas un résultat ferme', warn=True)
-        gbars(t, ['Sans étiquette', 'Bandeau de vérification', 'Note de la communauté'], BANNER_COLORS, 'r1_age')
-        g = lambda a: f'{a} ({pct(lookup(t, a, "Sans étiquette"))} → {pct(lookup(t, a, "Bandeau de vérification"))})'
-        lecture(f'Sans étiquette → avec bandeau : l’effet semble plus net chez les {g("25–34 ans")}, les {g("35–44 ans")} '
-                f'et les {g("60 ans et plus")} ; il est faible chez les {g("15–24 ans")} et nul chez les {g("45–59 ans")}.')
+        g = lambda a: f'{a} {pct(lookup(t, a, "Sans étiquette"))} → {pct(lookup(t, a, "Bandeau de vérification"))}'
         nb = t[t.series == 'Bandeau de vérification'].n
-        st.caption(f'Chaque groupe compte {nfr(nb.min())} à {nfr(nb.max())} jugements avec bandeau (n au survol). {NOFILTER}')
-    with right:
-        with st.container(border=True):
-            ext = cat['R1ext']['table']
-            st.subheader('Les études extérieures vont dans le même sens')
-            st.markdown(f'- **{fr(ext.value[0], 0)} %** de croyance dans le faux et **{fr(ext.value[1], 0)} %** de partage en '
-                        'moyenne avec une étiquette de vérification, sur 21 expériences américaines (14 133 participants) [10].\n'
-                        f'- Sur X, les notes de la communauté réduisent les republications de **{fr(ext.value[2])} %** ou de '
-                        f'**{fr(ext.value[3])} %** selon les études, mais une fois affichées seulement [11].')
-            st.caption(EXTERNAL)
-        with st.container(border=True):
-            tp = cat['R1true']['table']
-            st.subheader('Attention à ne pas étiqueter un contenu vrai')
-            st.markdown(f'Sur la seule publication vraie étiquetée, le bandeau abaisse un peu la croyance : '
-                        f'**{pct(lookup(tp, "Bandeau de vérification"))}** la jugent exacte avec un bandeau '
-                        f'(n = {nfr(tp.n[0])} jugements), contre **{pct(lookup(tp, "Sans étiquette"))}** sans étiquette '
-                        f'(n = {nfr(tp.n[2])}).')
-            st.caption('Tous âges (une seule publication : groupes trop petits par âge).')
-    limit('L’enquête est un test, pas une plateforme réelle, et la note de la communauté seule ne fait pas reculer la croyance '
-          'en moyenne : un bandeau d’experts est préférable.')
+        details('Chaque personne voyait chaque publication au hasard avec un bandeau, une note de la communauté ou sans '
+                'étiquette : les groupes sont comparables. Part qui juge exactes les fausses publications 1 à 6 ; n = nombre '
+                'de jugements (personnes × publications), au survol.',
+                f'La note de la communauté ne fait pas reculer la croyance en moyenne ({pct(lookup(pooled, "Note de la communauté"))}).',
+                f'Par âge (piste fragile, {nfr(nb.min())} à {nfr(nb.max())} jugements avec bandeau par groupe) : {g("15–24 ans")} ; '
+                f'{g("25–34 ans")} ; {g("35–44 ans")} ; {g("45–59 ans")} ; {g("60 ans et plus")}.',
+                'Limite : l’enquête est un test, pas une plateforme réelle.',
+                source=at.SRC_SURVEY, filtre=fb(cat, 'R1', age))
+    with card():
+        ext, tp = cat['R1ext']['table'], cat['R1true']['table']
+        head('À retenir aussi', fb(cat, 'R1ext', age), level=4)
+        st.markdown(f'- Études extérieures : **{fr(ext.value[0], 0)} %** de croyance dans le faux et **{fr(ext.value[1], 0)} %** '
+                    'de partage avec une étiquette de vérification (21 expériences américaines) [10] ; sur X, '
+                    f'**{fr(-ext.value[2])} %** ou **{fr(-ext.value[3])} %** de republications après une note de la communauté [11].\n'
+                    f'- Ne pas étiqueter le vrai : sur la seule publication vraie étiquetée, **{pct(lookup(tp, "Bandeau de vérification"))}** '
+                    f'la jugent exacte avec un bandeau, contre **{pct(lookup(tp, "Sans étiquette"))}** sans étiquette.')
+        details('Études extérieures : chiffres repris tels quels ; les études sur X suivent de vrais messages, sans tirage au hasard.',
+                f'Publication vraie : tous âges (une seule publication) ; n = {nfr(tp.n[0])} jugements avec bandeau, '
+                f'{nfr(tp.n[2])} sans étiquette.',
+                source='Martel et Rand 2024 [10] ; Chuai et al. 2024, Slaughter et al. 2025 [11] ; ' + at.SRC_SURVEY)
 
 
 def reco_r2(cat, age, who):
     action_box('Dans le suivi des cahiers des charges de l’audiovisuel public, encourager et mesurer une offre d’information '
-               'en vidéo courte (jusqu’à 20 minutes) sur les plateformes où vont les jeunes.',
-               'faible (associations descriptives ; effet sur la qualité de l’information non mesuré)')
-    with st.container(border=True):
-        st.subheader('Les jeunes privilégient la vidéo pour s’informer ; « court » veut dire quelques minutes')
-        badge('Formats : terrain 2023 seulement', 'YouTube : terrain 2025')
-        c1, c2, c3 = st.columns(3, gap='large')
+               'en vidéo courte (jusqu’à 20 minutes) sur les plateformes où vont les jeunes.', 'faible')
+    with card():
+        head('Les jeunes privilégient la vidéo, de quelques minutes', fb(cat, 'R2fmt', age))
+        c1, c2 = st.columns(2, gap='large')
         with c1:
-            st.markdown(f'**Format privilégié pour s’informer · 2023 · {who}**')
+            st.markdown(f'**Format privilégié pour s’informer ({who}, 2023)**')
             hbars(cat['R2fmt']['table'], 'r2_fmt')
         with c2:
-            st.markdown(f'**Durée préférée d’une vidéo d’information · 2023 · {who}**')
-            hbars(cat['R2len']['table'], 'r2_len', sort=False)
-            st.caption('Parmi les personnes qui privilégient la vidéo.')
-        with c3:
-            st.markdown(f'**Durée préférée pour s’informer sur YouTube · 2025 · {who}**')
+            st.markdown(f'**Durée préférée sur YouTube ({who}, 2025)**')
             hbars(cat['R2yt']['table'], 'r2_yt', sort=False)
-        fmt, yt = cat['R2fmt']['table'], cat['R2yt']['table']
-        lecture(f'{who.capitalize()} : la vidéo est privilégiée par {pct(lookup(fmt, "Vidéo"))} (2023) ; sur YouTube, '
-                f'{pct(lookup(yt, "5 à 20 min"))} préfèrent des vidéos de 5 à 20 minutes (2025).')
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
+        fmt, yt, ln = cat['R2fmt']['table'], cat['R2yt']['table'], cat['R2len']['table']
+        lecture(f'Vidéo privilégiée par {pct(lookup(fmt, "Vidéo"))} ; sur YouTube, {pct(lookup(yt, "5 à 20 min"))} préfèrent '
+                '5 à 20 minutes.')
+        details('Formats : enquête de 2023 ; YouTube : enquête de 2025 (n au survol).',
+                'Durée préférée d’une vidéo d’information (2023, parmi ceux qui privilégient la vidéo) : '
+                + ', '.join(f'{r.row} {pct(r.value)}' for r in ln[ln.value.notna()].itertuples()) + '.',
+                'Podcasts : preuve faible (24,9 % des 15–24 ans écoutent via une application de podcasts chaque semaine en 2026 [5] ; '
+                '13 % des Français s’informent par podcast chaque jour [8]).',
+                'Limite : on ne sait pas si ces formats améliorent la qualité de l’information reçue.',
+                source=at.SRC_BARO, filtre=fb(cat, 'R2fmt', age))
+    left, right = st.columns(2, gap='medium')
+    with left, card():
         t = cat['R2short']['table']
-        st.subheader('Les 15–24 ans regardent bien plus de vidéos courtes que leurs aînés')
-        badge('Échelle de réponse changée en 2026', warn=True)
-        gbars(t, ['2025', '2026'], {'2025': WAVE['2023'], '2026': NEUTRAL}, 'r2_short')
+        head('Les 15–24 ans regardent bien plus de vidéos courtes', fb(cat, 'R2short', age))
+        gbars(t, ['2025', '2026'], {'2025': GREY, '2026': BLUE}, 'r2_short')
         g = lambda a, y: pct(lookup(t, a, y))
-        lecture(f'{g("15–24 ans", "2025")} des 15–24 ans regardent des vidéos courtes au moins chaque semaine, contre '
-                f'{g("35 ans et plus", "2025")} des 35 ans et plus (vague 2025 ; {g("15–24 ans", "2026")} et '
-                f'{g("35 ans et plus", "2026")} en 2026).')
-        st.caption(f'Libellés 2025 supposés ; comparaison 2025/2026 prudente. {NOFILTER} Source : {cat["R2short"]["source"]}.')
-    with right, st.container(border=True):
+        lecture(f'Au moins chaque semaine : {g("15–24 ans", "2025")} des 15–24 ans, {g("35 ans et plus", "2025")} des 35 ans '
+                'et plus (2025).')
+        details('Les réponses possibles ont changé en 2026 et les libellés de 2025 sont déduits : comparaison 2025/2026 prudente.',
+                source=cat['R2short']['source'], filtre=fb(cat, 'R2short', age))
+    with right, card():
         t = cat['R2tv']['table']
-        st.subheader('Les 18–24 ans font confiance à la télé publique, mais la regardent peu')
-        gbars(t, ['France', 'Moyenne des 21 pays'], {'France': NEUTRAL, 'Moyenne des 21 pays': GREY}, 'r2_tv')
+        head('Les 18–24 ans font confiance à la télé publique, mais la regardent peu', fb(cat, 'R2tv', age))
+        gbars(t, ['France', 'Moyenne des 21 pays'], {'France': BLUE, 'Moyenne des 21 pays': GREY}, 'r2_tv')
         g = lambda r, s='France': pct(lookup(t, r, s))
-        lecture(f'{g(t.row[0])} des 18–24 ans font confiance à la télévision publique ({g(t.row[0], "Moyenne des 21 pays")} '
-                f'en moyenne des 21 pays), mais {g(t.row[4])} seulement la regardent souvent, contre {g(t.row[2])} pour les '
-                'réseaux sociaux.')
-        st.caption(f'OCDE, 2024 ; 18–24 ans seulement. {EXTERNAL}')
-    with st.container(border=True):
+        lecture(f'Confiance {g(t.row[0])} ; la regardent souvent {g(t.row[4])} ; réseaux sociaux souvent {g(t.row[2])}.')
+        details('OCDE, 2024 ; 18–24 ans (et non 15–24 ans comme dans les enquêtes Arcom).',
+                source=cat['R2tv']['source'], filtre=fb(cat, 'R2tv', age))
+    with card():
         t = cat['R2ref']['table']
         top = t[t.value.notna()].iloc[0]
-        st.subheader(f'« Source de référence » : {top.row} en tête chez ceux qui la suivent ({who})')
+        head(f'« Source de référence » : {top.row} en tête chez ceux qui la suivent', fb(cat, 'R2ref', age))
         hbars(t, 'r2_ref')
         h, f2 = t[t.row == 'Hugo Décrypte'].iloc[0], t[t.row == 'France 2'].iloc[0]
-        lecture(f'Parmi les personnes ({who}) qui le suivent, HugoDécrypte est une « source de référence » pour '
-                f'{pct(h.value)} (n = {nfr(h.n)}), contre {pct(f2.value)} pour France 2 (n = {nfr(f2.n)}).')
-        if age != '15–24 ans':
-            y = at.reference_sources(long_data()['confiance_barometre_2023_2025'], '15–24 ans').set_index('row')
-            st.markdown(f'Chez les 15–24 ans qui les suivent : HugoDécrypte {pct(y.value["Hugo Décrypte"])} '
-                        f'(n = {nfr(y.n["Hugo Décrypte"])}), France 2 {pct(y.value["France 2"])} (n = {nfr(y.n["France 2"])}).')
-        st.caption(f'Base : personnes qui suivent la marque (n au survol). Source : {cat["R2ref"]["source"]}.')
-    with st.container(border=True):
-        st.subheader('Podcasts : une preuve faible')
-        badge('Preuve faible', warn=True)
-        st.markdown('Nos données soutiennent peu les podcasts : la catégorie « radio / podcasts » ne les isole pas, et les repères '
-                    'sont modestes (24,9 % des 15–24 ans écoutent via une application de podcasts chaque semaine en 2026 [5] ; '
-                    '13 % des Français s’informent par podcast chaque jour [8]). Nous recommandons de privilégier la vidéo courte.')
-    limit('Nous ne savons pas si ces formats améliorent la qualité de l’information reçue : cela se testerait avec une '
-          'expérience comme la nôtre.')
+        lecture(f'HugoDécrypte {pct(h.value)}, France 2 {pct(f2.value)} ({who}).')
+        y = at.reference_sources(long_data()['confiance_barometre_2023_2025'], '15–24 ans').set_index('row')
+        details(f'Calculé parmi les personnes qui suivent chaque marque ; n au survol (HugoDécrypte n = {nfr(h.n)}, '
+                f'France 2 n = {nfr(f2.n)}).',
+                f'Chez les 15–24 ans qui les suivent : HugoDécrypte {pct(y.value["Hugo Décrypte"])} '
+                f'(n = {nfr(y.n["Hugo Décrypte"])}), France 2 {pct(y.value["France 2"])} (n = {nfr(y.n["France 2"])}).',
+                source=cat['R2ref']['source'], filtre=fb(cat, 'R2ref', age))
 
 
 def reco_r3(cat, age, who):
     action_box('Encourager, avec les plateformes et les opérateurs, des actions d’éducation à l’information tournées vers les '
-               '25–44 ans et la connaissance des outils de vérification.',
-               'faible (descriptif ; aucun effet de formation mesuré en France)')
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
+               '25–34 ans et la connaissance des outils de vérification.', 'faible')
+    left, right = st.columns(2, gap='medium')
+    with left, card():
         t = cat['R3age']['table']
         low = t.iloc[-1]
-        st.subheader(f'Les {low.row} jugent le moins bien les fausses publications')
+        head(f'Les {low.row} jugent le moins bien les fausses publications', fb(cat, 'R3age', age))
         hbars(t, 'r3_age')
-        lecture(f'Les {low.row} jugent correctement {pct(low.value)} des fausses publications, contre '
-                f'{pct(lookup(t, "15–24 ans"))} pour les 15–24 ans et {pct(lookup(t, "60 ans et plus"))} pour les 60 ans et plus.')
-        st.caption(f'n au survol. {NOFILTER}')
-    with right, st.container(border=True):
+        lecture(f'{low.row} : {pct(low.value)} ; 35–44 ans : {pct(lookup(t, "35–44 ans"))} ; 15–24 ans : '
+                f'{pct(lookup(t, "15–24 ans"))}.')
+        s = long_data()['series_longues']
+        trained = at.long_value(s, 'Reuters DNR', 'A reçu une formation à l’usage de l’info (éducation aux médias)', 'Ensemble')
+        v = cat['R3vigil']['table']
+        details('n au survol.',
+                f'Formation : {p0(trained)} des personnes interrogées en France par Reuters (en ligne, 18 ans et plus, 2025) '
+                'disent avoir été formées à l’usage de l’information, le plus bas des 48 pays [2].',
+                f'Se dire vigilant ne va pas avec de meilleurs jugements ({pct(lookup(v, "Vérifie systématiquement"))} chez ceux '
+                f'qui vérifient « systématiquement », {pct(lookup(v, "Ne vérifie jamais"))} chez ceux qui ne vérifient « jamais ») ; '
+                'aucune mesure de l’effet d’une formation en France.',
+                source=at.SRC_SURVEY, filtre=fb(cat, 'R3age', age))
+    with right, card():
+        t = cat['R3unknown']['table']
+        head('Les outils de vérification sont mal connus', fb(cat, 'R3unknown', age))
+        hbars(t, 'r3_unknown')
+        lecture(f'Ne connaissent pas : fact-checking de journalistes {pct(lookup(t, "Fact-checking de journalistes"))}, '
+                f'Community Notes {pct(lookup(t, "Community Notes"))}.')
+        details(f'n = {nfr(t.n.max())}.', source=at.SRC_SURVEY, filtre=fb(cat, 'R3unknown', age))
+    left, right = st.columns(2, gap='medium')
+    with left, card():
+        t = cat['R3useful']['table']
+        head('… mais jugés efficaces par ceux qui les utilisent', fb(cat, 'R3useful', age))
+        hbars(t, 'r3_useful')
+        lecture(f'Fact-checking de journalistes {pct(lookup(t, "Fact-checking de journalistes"))}, Community Notes '
+                f'{pct(lookup(t, "Community Notes"))}.')
+        details('« Tout à fait » ou « plutôt » efficace, parmi les utilisateurs (n au survol).',
+                source=at.SRC_SURVEY, filtre=fb(cat, 'R3useful', age))
+    with right, card():
         t = cat['R3actions']['table']
         g = at.coupe_group(age)
-        st.subheader(f'Les actions jugées les plus efficaces : {t.row[0].lower()} en tête')
+        head('Le public cite l’éducation aux médias parmi les actions efficaces', fb(cat, 'R3actions', age))
         hbars(t, 'r3_actions')
         edu = t[t.row == 'Éduquer aux médias'].iloc[0]
-        lecture(f'{pct(edu.value)} citent l’éducation aux médias parmi les trois actions les plus efficaces '
+        lecture(f'{pct(edu.value)} la citent parmi les trois actions les plus efficaces '
                 f'({"tous âges" if g in (None, "Ensemble") else who}).')
-        if g is None:
-            st.caption('Ce tableau déjà calculé n’a pas de groupe « 35 ans et plus » : il montre tous les âges.')
-        st.caption(f'Plusieurs réponses possibles (trois au plus) · n = {nfr(edu.n)}.')
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
-        t = cat['R3unknown']['table']
-        st.subheader('Les outils de vérification sont mal connus…')
-        hbars(t, 'r3_unknown')
-        lecture(f'{pct(lookup(t, "Fact-checking de journalistes"))} ne connaissent pas le fact-checking de journalistes et '
-                f'{pct(lookup(t, "Community Notes"))} les Community Notes.')
-        st.caption(f'Part qui ne connaît pas l’outil · n = {nfr(t.n.max())}. {NOFILTER}')
-    with right, st.container(border=True):
-        t = cat['R3useful']['table']
-        st.subheader('… mais jugés efficaces par ceux qui les utilisent')
-        hbars(t, 'r3_useful')
-        lecture(f'Ceux qui les utilisent jugent efficaces le fact-checking de journalistes ({pct(lookup(t, "Fact-checking de journalistes"))}) '
-                f'et les Community Notes ({pct(lookup(t, "Community Notes"))}).')
-        st.caption(f'« Tout à fait » ou « plutôt » efficace, parmi les utilisateurs (n au survol). {NOFILTER}')
-    s = long_data()['series_longues']
-    trained = at.long_value(s, 'Reuters DNR', 'A reçu une formation à l’usage de l’info (éducation aux médias)', 'Ensemble')
-    st.metric('des Français déclarent avoir reçu une formation à l’usage de l’information (2025, le plus bas des pays étudiés)',
-              pct(trained, 0))
-    st.caption('Source : Reuters Institute, Digital News Report 2025 [2]. ' + EXTERNAL)
-    v = cat['R3vigil']['table']
-    limit(f'Se dire vigilant ne suffit pas ({pct(lookup(v, "Vérifie systématiquement"))} de bons jugements chez ceux qui vérifient '
-          f'« systématiquement », {pct(lookup(v, "Ne vérifie jamais"))} chez ceux qui ne vérifient « jamais »), et nous n’avons '
-          'aucune mesure de l’effet d’une formation en France.')
+        details(f'Trois réponses au plus · n = {nfr(edu.n)}.',
+                'Tableau calculé à l’avance sans groupe « 35 ans et plus » : pour ce choix, il montre tous les âges.'
+                if g is None else '', source=at.SRC_SURVEY, filtre=fb(cat, 'R3actions', age))
 
 
 def reco_r4(cat, age, who):
-    action_box('Utiliser les rapports de transparence et les possibilités d’accès aux données prévus par le DSA pour demander : '
-               'la part des contenus étiquetés, le délai d’affichage d’un bandeau, l’audience des contenus corrigés, et la '
-               'qualité des réponses des IA conversationnelles à des questions d’actualité.',
-               'faible (répond à un manque de données)')
-    left, right = st.columns(2, gap='large')
-    with left, st.container(border=True):
+    action_box('Utiliser les rapports de transparence et l’accès aux données prévus par le DSA pour demander : la part des '
+               'contenus étiquetés, le délai d’affichage d’un bandeau, l’audience des contenus corrigés, et la qualité des '
+               'réponses des IA conversationnelles à des questions d’actualité.', 'faible (manque de données)')
+    left, right = st.columns(2, gap='medium')
+    with left, card():
         t = cat['R4daily']['table']
-        st.subheader('Les jeunes s’informent bien plus souvent via une IA conversationnelle')
-        badge('Terrain 2025 seulement')
+        head('Les jeunes s’informent bien plus souvent via une IA conversationnelle', fb(cat, 'R4daily', age))
         hbars(t, 'r4_daily')
-        lecture(f'{pct(lookup(t, "15–24 ans"))} des 15–24 ans utilisent une IA conversationnelle chaque jour pour s’informer, '
-                f'contre {pct(lookup(t, "35 ans et plus"))} des 35 ans et plus.')
-        st.caption(f'n au survol. {NOFILTER}')
-    with right, st.container(border=True):
+        lecture(f'Chaque jour : {pct(lookup(t, "15–24 ans"))} des 15–24 ans, {pct(lookup(t, "35 ans et plus"))} des 35 ans et plus.')
+        details('Enquête de 2025 (question absente en 2023) ; n au survol.', source=cat['R4daily']['source'],
+                filtre=fb(cat, 'R4daily', age))
+    with right, card():
         t = cat['R4trust']['table']
-        st.subheader('Et ils leur font bien plus confiance')
-        badge('Terrain 2025 seulement')
+        head('Et ils leur font bien plus confiance', fb(cat, 'R4trust', age))
         hbars(t, 'r4_trust')
-        lecture(f'{pct(lookup(t, "15–24 ans"))} des 15–24 ans font confiance aux informations venant d’une IA '
-                f'conversationnelle, contre {pct(lookup(t, "35 ans et plus"))} des 35 ans et plus.')
-        st.caption(f'« Tout à fait » ou « plutôt » confiance (n au survol). {NOFILTER}')
-    with st.container(border=True):
-        st.subheader('Ce qu’on ne peut pas mesurer aujourd’hui')
-        st.markdown('- la part de fausses informations réellement vue sur chaque canal : on ne peut pas dire si l’information '
-                    'est de moindre qualité sur les plateformes ;\n'
-                    '- la vitesse d’affichage des bandeaux et son effet (les études sur X suggèrent que les notes arrivent '
-                    'souvent trop tard [11]) ;\n'
+        lecture(f'Confiance : {pct(lookup(t, "15–24 ans"))} des 15–24 ans, {pct(lookup(t, "35 ans et plus"))} des 35 ans et plus.')
+        details('« Tout à fait » ou « plutôt » confiance ; n au survol.', source=cat['R4trust']['source'],
+                filtre=fb(cat, 'R4trust', age))
+    with card():
+        head('Ce qu’on ne peut pas mesurer aujourd’hui', ALL_AGES_BADGE, level=4)
+        st.markdown('- la part de fausses informations réellement vue sur chaque canal ;\n'
+                    '- la vitesse d’affichage des bandeaux et son effet (les notes sur X arrivent souvent tard [11]) ;\n'
                     '- la part des contenus étiquetés et l’audience des contenus corrigés ;\n'
                     '- la qualité des réponses des IA conversationnelles à des questions d’actualité.')
-    limit('Cette recommandation répond à un manque de données plus qu’à un résultat.')
+
+
+LEGAL = ('L’Arcom est le coordinateur français du règlement européen sur les services numériques (DSA) ; les très grandes '
+         'plateformes relèvent surtout de la Commission européenne. L’Arcom peut donc recommander, encourager, faire remonter '
+         'et mesurer (détail en page Sources).')
 
 
 def page_recos(age):
     cat = catalog(age)
     who = who_of(age)
-    st.caption('Le DSA fait de l’ARCOM le coordinateur national pour la France, mais la Commission européenne est seule '
-               'compétente pour contrôler les obligations de gestion des risques des très grandes plateformes : l’ARCOM peut '
-               '**recommander, encourager, faire remonter et mesurer** [12].')
-    reco = st.radio('Recommandation', RECOS, horizontal=True, key='reco')
-    st.markdown(f'### {reco.split(" · ")[0]}. {CARDS[RECOS.index(reco)][0]}')
-    [reco_r1, reco_r2, reco_r3, reco_r4][RECOS.index(reco)](cat, age, who)
-    csv_button(cat, 'Recommandations', 'recommandations')
+    reco = st.radio('Recommandation', RECOS, horizontal=True, key='reco', label_visibility='collapsed')
+    recos = RECOS if recording() and st.state.get('_toutes_recos') else [reco]
+    for r in recos:
+        st.markdown(f'### {r.split(" · ")[0]}. {CARDS[RECOS.index(r)][0]}')
+        [reco_r1, reco_r2, reco_r3, reco_r4][RECOS.index(r)](cat, age, who)
+    st.caption(LEGAL)
 
 
 # ---------------------------------------------------------------- 4 · Sources et méthode
 REFERENCES = [
     ('Médiamétrie / DEPS (ministère de la Culture), *Chiffres clés 2024 – Télévision*, tableau 2 (durée d’écoute individuelle, 2014–2023)',
      'https://www.culture.gouv.fr/fr/Media/medias-creation-rapide/chiffres-cles-2024_deps_television_fiche.pdf'),
-    ('Reuters Institute, *Digital News Report 2025*, pages France (et éditions 2018, 2020, 2023, 2024 ; panel en ligne, environ 2 000 personnes)',
+    ('Reuters Institute, *Digital News Report*, pages France des éditions 2020, 2023, 2024 et 2025 (valeurs exactes des graphiques, 2013–2025 ; enquête en ligne YouGov, environ 2 000 personnes de 18 ans et plus par an)',
      'https://reutersinstitute.politics.ox.ac.uk/sites/default/files/2025-06/Digital_News-Report_2025.pdf'),
-    ('ARCOM, baromètre *Les Français et l’information* : vague 2023 (terrain 22 novembre–20 décembre 2023, 3 346 personnes) et vague 2025 (16 juin–23 juillet 2025, 3 377 personnes) ; calculs pondérés par l’équipe',
+    ('ARCOM, baromètre *Les Français et l’information* : vague 2023 (enquête du 22 novembre au 20 décembre 2023, 3 346 personnes) et vague 2025 (16 juin–23 juillet 2025, 3 377 personnes) ; calculs pondérés par l’équipe',
      SOURCE_URL),
     ('Commission européenne, Eurobaromètre Flash « Media & News » 2022 et 2023, « Social Media » 2025 (France)',
      'https://data.europa.eu/data/datasets/s3592_fl014ep_eng'),
@@ -711,7 +896,7 @@ REFERENCES = [
      'https://www.data.gouv.fr/datasets/tendances-audio-video-barometre'),
     ('ARCOM, enquête *Les Français et les fausses informations*, 14–26 novembre 2025, 2 001 personnes de 15 ans et plus, 10 publications ; calculs pondérés par l’équipe',
      jd.URL),
-    ('OCDE, *Truth Quest Survey 2024* (21 pays)',
+    ('OCDE, *Truth Quest Survey 2024* (21 pays, adultes de 18 ans et plus)',
      'https://sdmx.oecd.org/public/rest/data/OECD.STI.DEP,DSD_TQ_SURVEY@DF_TRUTH_QUEST,1.0/all?format=csvfilewithlabels'),
     ('La Croix – Verian – La Poste, *La confiance des Français dans les médias*, 39e édition, janvier 2026 (1 500 personnes, en ligne)',
      'https://www.veriangroup.com/hubfs/C121003251%20-%20La%20Croix%20-%20Barom%C3%A8tre%20M%C3%A9dias%202025%20-%20Rapport%20final-2.pdf'),
@@ -719,66 +904,133 @@ REFERENCES = [
     ('Martel et Rand (2024), *Nature Human Behaviour* ; chiffres lus dans la synthèse du MIT Initiative on the Digital Economy',
      'https://doi.org/10.1038/s41562-024-01973-x'),
     ('Chuai et al. (2024), −62,0 % de republications ; Slaughter et al. (2025), −46,1 %', 'https://arxiv.org/abs/2409.08781'),
-    ('Règlement (UE) 2022/2065 (DSA) ; Commission européenne, « Coordinateurs des services numériques »',
+    ('Règlement (UE) 2022/2065 (DSA), art. 49 et 56 ; loi n° 2024-449 du 21 mai 2024 (SREN) ; Commission européenne, « Coordinateurs des services numériques » (liste officielle : Arcom pour la France)',
      'https://eur-lex.europa.eu/eli/reg/2022/2065/oj'),
 ]
+METHOD = (
+    '- **Dates des enquêtes** : baromètre ARCOM du 22 novembre au 20 décembre 2023 et du 16 juin au 23 juillet 2025 ; enquête '
+    'fausses informations du 14 au 26 novembre 2025 ; Tendances audio-vidéo : vague 2025 (enquête de novembre 2024) et 2026 ; '
+    'OCDE Truth Quest 2024 ; La Croix – Verian janvier 2026.\n'
+    '- **Pourcentages pondérés** : chaque réponse compte selon un poids fourni par l’ARCOM, pour que l’échantillon ressemble '
+    'à la population (âge, sexe, région…). Poids POIDS03 pour 2023, POIDS pour 2025 et pour l’enquête fausses informations. '
+    'Le n affiché est le nombre de réponses (non pondéré).\n'
+    '- **Règle n < 50** : un groupe de moins de 50 personnes (ou 50 jugements) n’affiche aucun pourcentage ; il est '
+    'signalé sous le graphique.\n'
+    '- **Filtre Âge** : chaque carte porte une petite puce. « Filtre Âge » : calculé sur le baromètre ou '
+    'l’enquête pour l’âge choisi. Dans l’enquête, « 35 ans et plus » regroupe les 35–44, 45–59 et 60 ans et plus, à partir '
+    'des réponses individuelles pondérées. « Tous âges » (source externe ou comparaison par âge) : le filtre ne change rien ; l’explication s’affiche au survol de la puce.\n'
+    '- **Descriptif uniquement** : pourcentages et comparaisons simples ; les écarts entre groupes observés ne prouvent pas '
+    'une cause. Seule l’étiquette des publications a été tirée au hasard : là, parler d’effet est possible.')
+CHANGES = (
+    '- Médiamétrie : depuis le 30 mars 2020, l’écoute hors du domicile et sur les autres écrans est comptée (15 ans et plus) : '
+    'les durées après 2020 sont plus élevées qu’avec l’ancienne mesure ; les courbes sont coupées en deux. Les groupes '
+    '35–49 ans (2014–2018) et 15–49 ans (2019–2022) ne sont pas publiés de façon comparable : non montrés.\n'
+    '- Reuters : valeurs exactes des graphiques des rapports. Depuis 2021, les personnes qui n’ont suivi aucune information '
+    'le mois passé restent dans l’échantillon (2 à 3 %, retirées avant) ; les courbes sont coupées en deux.\n'
+    '- Eurobaromètre : question formulée autrement en 2025.\n'
+    '- Baromètre ARCOM : saisons différentes (hiver 2023, été 2025) ; 133 réponses manquantes sur les canaux en ligne '
+    'en 2023 ; IA conversationnelle absente en 2023.\n'
+    '- Tendances audio-vidéo : réponses possibles changées en 2026 (libellés 2025 déduits).\n'
+    '- Crédoc 2008 et 2012 : codes probablement inversés, jamais affichés.')
+LIMITS = (
+    'Les enquêtes ARCOM, Reuters et La Croix – Verian sont faites en ligne auprès de personnes choisies pour ressembler à la '
+    'population (quotas), pas tirées au hasard ; l’analyse est descriptive (pourcentages pondérés, groupes de moins de 50 '
+    'personnes masqués). L’enquête sur les fausses informations ne teste que dix publications. Le texte des étiquettes n’est '
+    'pas connu ; sur la seule publication vraie étiquetée, le bandeau abaisse un peu la croyance (51,3 % contre 54,7 % sans '
+    'étiquette) : il faut éviter d’étiqueter à tort un contenu vrai. Les deux vagues du baromètre diffèrent par la saison et '
+    'par les personnes qui ont répondu aux questions en ligne ; Reuters a changé sa méthode en 2021 et Médiamétrie sa mesure '
+    'en 2020 (courbes coupées) ; la question d’Eurobaromètre change en 2025 ; l’échelle des vidéos courtes change entre 2025 '
+    'et 2026. Les âges diffèrent selon les sources (15 ans et plus pour l’ARCOM, 18 ans et plus pour Reuters et l’OCDE, '
+    '4 ans et plus pour Médiamétrie avant 2020). Les preuves externes sur les étiquettes viennent surtout d’expériences '
+    'américaines. Les écarts entre groupes observés ne prouvent pas une cause.')
+
+
+LEGAL_FULL = ('Le DSA demande à chaque État de désigner un coordinateur pour les services numériques (art. 49) ; la loi du 21 mai '
+              '2024 (SREN) a désigné l’Arcom pour la France. La Commission européenne est seule compétente pour contrôler les '
+              'obligations des très grandes plateformes face aux risques systémiques (DSA, art. 56, § 2) ; l’Arcom contrôle surtout '
+              'les services établis en France (art. 56, § 1) et coopère avec la Commission [12].')
 
 
 def page_sources(age):
     cat = catalog(age)
-    st.subheader('Sources')
-    st.markdown('\n'.join(f'{i}. {text}. [Lien]({url})' for i, (text, url) in enumerate(REFERENCES, 1)))
-    st.caption('Autres liens : synthèse MIT IDE (https://ide.mit.edu/wp-content/uploads/2024/10/10-21-24-research-brief-final.pdf) ; '
-               'Slaughter et al. 2025 (https://arxiv.org/abs/2502.13322) ; coordinateurs des services numériques '
-               '(https://digital-strategy.ec.europa.eu/fr/policies/dsa-dscs).')
-    left, right = st.columns(2, gap='large')
+    left, right = st.columns([3, 2], gap='large')
     with left:
-        st.subheader('Méthode')
-        st.markdown(
-            '- **Dates de terrain** : baromètre ARCOM 22 novembre–20 décembre 2023 et 16 juin–23 juillet 2025 ; enquête fausses '
-            'informations 14–26 novembre 2025 ; Tendances audio-vidéo : vague 2025 (terrain novembre 2024) et 2026 ; '
-            'OCDE Truth Quest 2024 ; La Croix – Verian janvier 2026.\n'
-            '- **Pondération** : tous les pourcentages ARCOM sont pondérés (POIDS03 pour 2023, POIDS pour 2025 et pour l’enquête '
-            'fausses informations). Le n affiché est le nombre de réponses (non pondéré).\n'
-            '- **Règle n < 50** : un groupe de moins de 50 personnes (ou 50 jugements) n’affiche aucun pourcentage ; il est '
-            'signalé sous le graphique.\n'
-            '- **Filtre Âge** : appliqué aux graphiques calculés sur le baromètre et sur l’enquête. Dans l’enquête, « 35 ans et '
-            'plus » regroupe les 35–44, 45–59 et 60 ans et plus, à partir des données individuelles pondérées. Les séries '
-            'externes et les tableaux déjà calculés qui montrent tous les âges le signalent.\n'
-            '- **Descriptif uniquement** : pourcentages et comparaisons simples ; les écarts sont des associations, pas des causes.')
-        st.subheader('Ruptures de séries')
-        st.markdown(
-            '- Médiamétrie : depuis le 30 mars 2020, écoute hors domicile et sur les autres écrans comptée (15 ans et plus) ; '
-            'les groupes 35–49 ans (2014–2018) et 15–49 ans (2019–2022) ne sont pas continus : non affichés.\n'
-            '- Reuters : valeurs lues sur graphique ; changement d’échantillonnage et de pondération à partir de 2021.\n'
-            '- Eurobaromètre : question reformulée en 2025.\n'
-            '- Baromètre ARCOM : saisons différentes (hiver 2023, été 2025) ; 133 réponses manquantes sur les canaux en ligne '
-            'en 2023 ; IA conversationnelle absente en 2023.\n'
-            '- Tendances audio-vidéo : échelle de fréquence changée en 2026 (libellés 2025 supposés).\n'
-            '- Crédoc 2008 et 2012 : codes probablement inversés, jamais affichés.')
+        st.markdown('### Sources')
+        st.markdown('\n'.join(f'{i}. {text}. [Lien]({url})' for i, (text, url) in enumerate(REFERENCES, 1)))
+        st.caption('Autres liens : synthèse MIT IDE (https://ide.mit.edu/wp-content/uploads/2024/10/10-21-24-research-brief-final.pdf) ; '
+                   'Slaughter et al. 2025 (https://arxiv.org/abs/2502.13322) ; coordinateurs des services numériques '
+                   '(https://digital-strategy.ec.europa.eu/fr/policies/dsa-dscs) ; loi SREN '
+                   '(https://www.senat.fr/dossier-legislatif/pjl22-593.html).')
+        st.markdown('### Rôle de l’Arcom')
+        st.markdown(LEGAL_FULL)
     with right:
-        st.subheader('Limites')
-        st.markdown(
-            'Les enquêtes ARCOM sont des panels en ligne à quotas, non aléatoires ; l’analyse est descriptive (pourcentages '
-            'pondérés, groupes de moins de 50 personnes masqués). L’enquête sur les fausses informations ne teste que dix '
-            'publications. Le texte des étiquettes n’est pas documenté ; sur la seule publication vraie étiquetée, le bandeau '
-            'abaisse un peu la croyance (51,3 % contre 54,7 % sans étiquette) : il faut éviter d’étiqueter à tort un contenu vrai. '
-            'Les deux vagues du baromètre diffèrent par la saison et par la base ; les valeurs Reuters sont lues sur graphique '
-            '(méthode changée en 2021) ; la question d’Eurobaromètre est reformulée en 2025 ; l’échelle des vidéos courtes '
-            'change entre 2025 et 2026 (libellés 2025 supposés). Les preuves externes sur les étiquettes viennent surtout '
-            'd’expériences américaines. Les écarts entre groupes sont des associations, pas des causes.')
-        with st.container(border=True):
+        st.markdown('### Méthode')
+        st.markdown(METHOD)
+        with st.expander('Changements de méthode dans les séries'):
+            st.markdown(CHANGES)
+        with st.expander('Limites'):
+            st.markdown(LIMITS)
+        if not recording():
             st.markdown('**Tous les chiffres affichés, en un seul fichier**')
             st.caption(f'Colonnes : page, graphique, groupe, valeur, n, source · filtre Âge : {who_of(age)}.')
             csv_button(cat, None, 'tous_les_chiffres', 'Télécharger tous les chiffres (CSV)')
 
 
+PAGE_FUNCS = {PAGES[0]: page_home, PAGES[1]: page_constat, PAGES[2]: page_probleme,
+              PAGES[3]: page_recos, PAGES[4]: page_sources}
+
+
+# ---------------------------------------------------------------- export PDF
+PDF_SCOPES = ['Page en cours', 'Tableau de bord complet (5 pages)']
+STATE_KEYS = ['age', 'indicator', 'reco', 'r1_labels']
+
+
+def pdf_state(page):
+    return {k: st.session_state[k] for k in STATE_KEYS if k in st.session_state} | {'page': page}
+
+
+def pdf_bytes(scope, state):
+    """PDF des pages choisies, rejouées avec les filtres de l'écran (mémorisé par filtres dans la session)."""
+    import arcom_pdf
+    sign = json.dumps([scope, state], sort_keys=True, ensure_ascii=False)
+    cache = st.session_state.setdefault('_pdf', {})
+    if sign not in cache:
+        full = scope != PDF_SCOPES[0]
+        # page en cours : suivie de « Sources et méthode » (sources, méthode, limites)
+        names = PAGES if full else list(dict.fromkeys([state['page'], PAGES[4]]))
+        pages = [(n, record_page(n, state | {'_toutes_recos': full})) for n in names]
+        cache.clear()  # un seul PDF gardé : la session reste légère
+        cache[sign] = arcom_pdf.build(pages, state, scope, logo=ASSETS / 'logo_arcom.png', footer=FOOTER)
+    return cache[sign]
+
+
+def pdf_export(page):
+    with st.expander('Exporter en PDF'):
+        scope = st.radio('Contenu', PDF_SCOPES, horizontal=True, key='pdf_scope')
+        state = pdf_state(page)
+        if st.button('Préparer le PDF', key='pdf_make'):
+            with st.spinner('Préparation du PDF…'):
+                pdf_bytes(scope, state)
+        sign = json.dumps([scope, state], sort_keys=True, ensure_ascii=False)
+        data = st.session_state.get('_pdf', {}).get(sign)
+        if data:
+            name = 'arcom_tableau_de_bord_complet.pdf' if scope != PDF_SCOPES[0] else 'arcom_page_en_cours.pdf'
+            st.download_button('Télécharger le PDF', data, name, 'application/pdf', key='pdf_download')
+        else:
+            st.caption('Le PDF reprend les filtres choisis (âge, indicateur, recommandation, étiquettes) et les précisions.')
+
+
 # ---------------------------------------------------------------- page
-st.title('Les jeunes s’informent surtout sur les réseaux sociaux : comment l’ARCOM peut agir')
-st.caption('Tableau de bord de la note d’information à l’ARCOM · descriptif : pourcentages pondérés, comparaisons simples')
+st.markdown(f'<div class="entete"><img src="{data_uri("logo_arcom.png", "image/png")}" alt="Arcom">'
+            '<div><div class="titre">Les jeunes s’informent surtout sur les réseaux sociaux : comment l’Arcom peut agir</div>'
+            '<div class="sous">Tableau de bord de la note d’information · pourcentages pondérés, comparaisons simples</div>'
+            '</div></div>', unsafe_allow_html=True)
 page = st.radio('Page', PAGES, horizontal=True, key='page', label_visibility='collapsed')
-age = st.radio('Âge', at.AGE_FILTER, horizontal=True, key='age')
-st.divider()
-{PAGES[0]: page_home, PAGES[1]: page_constat, PAGES[2]: page_probleme,
- PAGES[3]: page_recos, PAGES[4]: page_sources}[page](age)
-st.caption('Résultats pondérés · groupe de moins de 50 personnes : pourcentage masqué · n au survol ou sous le graphique.')
+top_left, top_right = st.columns([3, 1], vertical_alignment='center')
+with top_left:
+    age = st.radio('Âge', at.AGE_FILTER, horizontal=True, key='age')
+    st.caption('Le filtre Âge s’applique aux graphiques marqués « Filtre Âge » ; les autres restent tous âges.')
+with top_right:
+    pdf_export(page)
+PAGE_FUNCS[page](age)
+st.markdown(f'<div class="pied-page">{FOOTER}</div>', unsafe_allow_html=True)

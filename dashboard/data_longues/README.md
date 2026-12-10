@@ -9,6 +9,7 @@ tels quels sur Streamlit Cloud, sans téléchargement.
 | `series_longues.csv` | Séries dans le temps : Médiamétrie/DEPS (durée TV 2014–2023), Reuters DNR France (sources 2013–2025, confiance 2015–2026, formation, HugoDécrypte), Eurobaromètre Flash (média le plus cité 2022–2025), Arcom Tendances audio-vidéo (vidéos courtes, podcasts 2025–2026), La Croix–Verian (2022–2026), Crédoc, Eurostat, Pew | `source, indicateur, annee, groupe, valeur, unite, url, note_methode, rupture, statut` |
 | `oecd_truthquest_france.csv` | OCDE Truth Quest 2024 : score global, scores par thème et par type, confiance et fréquence d’usage par source, France et moyenne des 21 pays, par âge | `source, indicateur, annee, groupe, detail, valeur, unite, url, note_methode, rupture, statut` |
 | `coupes_enquete_fausses_infos.csv` | Enquête ARCOM « Les Français et les fausses informations » (nov. 2025, n = 2 001) : coupes pondérées (âge, canal préféré, usage des réseaux, vérification ; étiquettes ; outils ; actions jugées efficaces) | `theme, indicateur, type_groupe, groupe, valeur_pct, n, unite_n, masque, source` |
+| `reuters_france_exact.csv` | Reuters Institute, Digital News Report, pages France : sources d’information de la semaine passée (télévision, réseaux sociaux, presse papier, en ligne) 2013–2025 et confiance « la plupart du temps » 2015–2025, valeurs exactes relevées dans les graphiques vectoriels des éditions 2020, 2023, 2024 et 2025, plus des étiquettes imprimées (éditions 2013 et 2018) en contrôle | `annee, indicateur, groupe, valeur, exactitude, document, edition, page, url, retenue` |
 | `confiance_barometre_2023_2025.csv` | Baromètre ARCOM 2023 et 2025 : confiance (CONF1, INF3, IA), « source de référence » par marque (SOURCES1TER), par âge | `source, annee, indicateur, groupe, valeur_pct, n, masque, url, note` |
 
 `valeur_pct` est vide et `masque = True` quand le groupe compte moins de 50 personnes (ou
@@ -17,16 +18,21 @@ source (`vu`) ou si elle est douteuse.
 
 ## Scripts d’origine
 
-Copiés sans modification dans `analysis/vague2/` (provenance seulement) :
+Dans `analysis/vague2/` (provenance ; le tableau de bord ne les exécute jamais). Aucun chemin de machine :
+les chemins sont relatifs au dépôt ou passés en argument, et la sortie va dans `dashboard/data_longues/`.
 
-- `build_series.py` → `series_longues.csv` et `oecd_truthquest_france.csv` (fichiers téléchargés et valeurs lues sur les rapports, page citée dans `note_methode`) ;
-- `coupes_enquete.py` → `coupes_enquete_fausses_infos.csv` (fichier individuel officiel de l’enquête, feuille RECORDS, poids `POIDS`) ;
-- `confiance_barometre.py` → `confiance_barometre_2023_2025.csv` (fichiers officiels du baromètre, poids `POIDS03` et `POIDS`) ;
-- `graphiques.py` → graphiques PNG de travail (non utilisés par le tableau de bord).
+- `coupes_enquete.py` → `coupes_enquete_fausses_infos.csv` (fichier individuel officiel de l’enquête, feuille RECORDS,
+  poids `POIDS`) ; exige le fichier officiel préparé par `bootstrap` (`analysis_misinformation/sources/…xlsx`).
+- `confiance_barometre.py` → `confiance_barometre_2023_2025.csv` (fichiers officiels du baromètre à la racine du dépôt,
+  poids `POIDS03` et `POIDS`) ; exige les fichiers officiels préparés par `bootstrap`.
+- `build_series.py DOSSIER_DE_TRAVAIL [DOSSIER_BRUT]` → `series_longues.csv` et `oecd_truthquest_france.csv` ; exige les
+  fichiers téléchargés (PDF DEPS, OCDE, Crédoc, Tendances audio-vidéo, Eurostat, Pew), hors dépôt.
+- `reuters_exact.py DOSSIER_DES_PDF [SORTIE]` → `reuters_france_exact.csv` ; exige les PDF Reuters (URL dans le script)
+  et `pdfplumber` (hors requirements du tableau de bord).
+- `graphiques.py [DOSSIER_DE_SORTIE]` → graphiques PNG de travail (non utilisés par le tableau de bord).
 
-Ils se lancent **localement**, avec les fichiers officiels téléchargés (voir `DATA_SETUP.md`) ;
-les chemins absolus en tête de chaque script sont ceux de la machine d’origine et doivent être
-adaptés. Le tableau de bord ne les exécute jamais.
+Contrôle (10 décembre 2026) : `coupes_enquete.py`, `confiance_barometre.py` et `build_series.py` relancés ;
+les CSV produits sont identiques à ceux du dépôt.
 
 ## Contrôles et corrections
 
@@ -38,8 +44,19 @@ adaptés. Le tableau de bord ne les exécute jamais.
 - **Crédoc 2008 et 2012** (« Média qui permet le mieux de suivre l’actualité », statut
   `vu (douteux)`, rupture « NE PAS UTILISER ») : conservées dans le fichier pour la traçabilité,
   **jamais affichées** (filtre dans `arcom_tables.series()`).
-- **Reuters DNR** : valeurs lues sur graphique ; changement d’échantillonnage et de pondération
-  à partir de 2021 (colonne `rupture`). Seules les années effectivement lues sont tracées.
+- **Reuters DNR** : valeurs exactes (`reuters_france_exact.csv`). Les graphiques en courbes des pages France
+  sont vectoriels : la hauteur de chaque point, entre l’axe 0 % et l’axe 100 %, redonne l’entier publié par
+  Reuters. Valeurs retenues : édition 2024 pour 2013–2024 (identique aux éditions 2020 et 2023), édition 2025
+  pour 2025 ; contrôlées avec les étiquettes imprimées (2013 : TV 84, presse 46, en ligne 68 ; 2018 : TV 71,
+  réseaux sociaux 36, presse 20, en ligne 68). Le graphique de l’édition 2025 diffère pour 2014 et 2017
+  (points hors entier ou interpolés) : non retenu pour ces années. Toutes les valeurs déjà utilisées dans la
+  note (2013, 2018, 2020, 2023–2025) sont confirmées. Méthode : depuis 2021, Reuters garde les personnes qui
+  n’ont suivi aucune information le mois passé (2 à 3 % de l’échantillon, retirées de 2012 à 2020 ; DNR 2025,
+  p. 6 du PDF, note 2) : les courbes du tableau de bord sont coupées entre 2020 et 2021. Échantillon France :
+  973 personnes en 2013, environ 2 000 ensuite (18 ans et plus, en ligne). `series_longues.csv` garde ses
+  lignes Reuters d’origine (mêmes valeurs) pour la traçabilité.
+- **Médiamétrie** : mesure changée le 30 mars 2020 (écoute hors domicile et autres écrans) : courbes coupées
+  entre 2019 et 2020.
 - **Eurobaromètre** : question reformulée en 2025.
 - **Arcom Tendances audio-vidéo** : échelle de fréquence changée en 2026 (6 → 7 modalités ;
   libellés 2025 supposés).
