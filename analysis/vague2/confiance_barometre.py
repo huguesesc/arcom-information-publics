@@ -1,12 +1,11 @@
 # Confiance dans le baromètre ARCOM « Les Français et l'information » 2023 (POIDS03) et 2025 (POIDS), par âge.
 # CONF1 : « on peut faire confiance à la plupart des infos » ; INF3 : confiance par type de personne ;
 # SOURCES1TER (2025) : la marque est « une source de référence », parmi ceux qui la consomment.
-# Usage : .venv/bin/python -I scripts/confiance_barometre.py
+# Usage (depuis la racine du dépôt, fichiers officiels préparés par bootstrap) : python analysis/vague2/confiance_barometre.py
 from pathlib import Path
 import pandas as pd
 
-HERE = Path(__file__).resolve().parents[1]
-R = Path('/workspace/repos/arcom-information-publics')
+R = Path(__file__).resolve().parents[2]  # racine du dépôt
 U = 'https://www.data.gouv.fr/datasets/les-francais-et-linformation-barometre'
 num = lambda s: pd.to_numeric(s.astype(str).str.replace(',', '.'), errors='coerce')
 
@@ -56,6 +55,6 @@ for k, lab in BRANDS.items():
         put(2025, f'« Source de référence » (parmi ceux qui consomment) : {lab}', g, col.eq(1), m, w25)
 
 t = pd.DataFrame(rows)
-t.to_csv(HERE / 'donnees/confiance_barometre_2023_2025.csv', index=False)
+t.to_csv(R / 'dashboard/data_longues/confiance_barometre_2023_2025.csv', index=False)
 print(t.pivot_table(index='indicateur', columns=['annee', 'groupe'], values='valeur_pct', sort=False).round(1).to_string())
 print(t[t.indicateur.str.contains('référence')].pivot_table(index='indicateur', columns='groupe', values='n').to_string())

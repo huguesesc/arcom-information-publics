@@ -20,9 +20,9 @@ from hover_checks import array
 APP = str(HERE / 'app_arcom.py')
 PAGES = ['0 · L’essentiel', '1 · Constat', '2 · Problème', '3 · Recommandations', '4 · Sources et méthode']
 RECOS = ['R1 · Bandeau de vérification', 'R2 · Vidéo courte', 'R3 · Éducation aux médias', 'R4 · Transparence']
-NEUTRAL = '#12796C'
+NEUTRAL = '#005FE8'  # bleu Arcom
 FORBIDDEN = ['intervalle de confiance', 'p-value', 'valeur p', 'régression', 'économétr']
-KEY_FIGURES = ['65,8 %', '42,6 %', '70,2 %', '42,5 %', '43,2 %', '38,9 %', '2 h 26', '1 h 17', '58,0',
+KEY_FIGURES = ['65,8 %', '70,2 %', '42,5 %', '43,2 %', '38,9 %', '2 h 26', '1 h 17', '58,0',
                '76,4 %', '52,5 %', '41,4 %', '36,4 %']
 EXISTING = ['test_data.py', 'test_export.py', 'test_behaviour.py', 'test_judgments.py', 'test_judgment_views.py',
             'test_narrative.py', 'test_statement_nav.py', 'test_annexe.py', 'test_app_note.py',
@@ -84,8 +84,19 @@ def tables():
     assert set(tv.series) == {'15–34 ans', '50 ans et plus', 'Ensemble (4 ans et plus)'}
     assert len(tv) == 30
     # C2 et P6 : seules les années lues ; Crédoc « NE PAS UTILISER » jamais affiché
-    assert sorted(cat['C2']['table'].row.unique()) == [2013, 2018, 2020, 2023, 2024, 2025]
+    assert sorted(cat['C2']['table'].row.unique()) == list(range(2013, 2026)), 'toutes les années exactes 2013–2025'
     assert r(cat['C2']['table'], 2013, 'Télévision') == 84 and r(cat['C2']['table'], 2025, 'Réseaux sociaux') == 37
+    # valeurs déjà publiées dans la note : inchangées par le passage aux valeurs exactes
+    old = {(2013, 'Télévision'): 84, (2018, 'Réseaux sociaux'): 36, (2020, 'Réseaux sociaux'): 39, (2023, 'Réseaux sociaux'): 34,
+           (2025, 'Télévision'): 59, (2013, 'Presse papier'): 46, (2025, 'Presse papier'): 13, (2020, 'Télévision'): 64}
+    for (y, g), v in old.items():
+        assert r(cat['C2']['table'], y, g) == v, (y, g)
+    assert at.periods(cat['C2']['table'], at.REUTERS_BREAK)['Réseaux sociaux'] == [((2013, 18), (2020, 39)), ((2021, 38), (2025, 37))]
+    assert [[a[0] for a in seg] for seg in at.periods(tv, at.TV_BREAK)['15–34 ans']] == [[2014, 2019], [2020, 2023]]
+    rx = long['reuters_france_exact']
+    kept = rx[rx.retenue == 'oui']
+    assert not kept.duplicated(['annee', 'indicateur', 'groupe']).any() and kept.exactitude.str.startswith('exacte').all()
+    assert sorted(cat['P6']['table'].row) == list(range(2015, 2027))
     assert not at.series(long['series_longues']).rupture.fillna('').str.contains('NE PAS UTILISER').any()
     assert list(cat['C6']['table'].value) == [67, 59, 61]
     assert r(cat['P6']['table'], 2015, 'Ensemble') == 38 and r(cat['P6']['table'], 2025, 'Ensemble') == 29
@@ -145,10 +156,6 @@ def every_page_and_filter():
             low = texts(app).lower()
             for word in FORBIDDEN:
                 assert word not in low, (page, word)
-            if page == PAGES[1]:
-                for mode in ['Évolution 2023→2025', 'Aujourd’hui (2025)']:
-                    app.radio(key='c3_mode').set_value(mode).run()
-                    assert not app.exception, (age, mode, str(app.exception))
             if page == PAGES[2]:
                 for ind in at.INDICATORS:
                     app.selectbox(key='indicator').set_value(ind).run()
@@ -164,8 +171,9 @@ def every_page_and_filter():
     every = ' '.join(seen.values())
     for needle in KEY_FIGURES:
         assert needle in every, needle
-    assert '65,1 % → 65,8 %' in texts(fresh(PAGES[1], '15–24 ans', c3_mode='Évolution 2023→2025'))
-    assert '133 personnes' in texts(fresh(PAGES[1], c3_mode='Évolution 2023→2025'))
+    young = texts(fresh(PAGES[1], '15–24 ans'))
+    assert '65,1 % → 65,8 %' in young and 'télévision 42,6 %' in young
+    assert '133 personnes' in seen[PAGES[1]]
     assert '58,7 %' in seen[RECOS[1]] and '41,9 %' in seen[RECOS[1]]
     assert '51,3 %' in seen[RECOS[0]] and '54,7 %' in seen[RECOS[0]]
     assert 'le filtre Âge ne s’applique pas' in seen[PAGES[1]]
@@ -203,20 +211,18 @@ def check_colours(app, where):
 def colours():
     for page in PAGES:
         check_colours(fresh(page), page)
-    check_colours(fresh(PAGES[1], c3_mode='Évolution 2023→2025'), 'évolution')
     for reco in RECOS:
         check_colours(fresh(PAGES[3], reco=reco), reco)
     # Graphiques non informatifs : une seule couleur, nommés explicitement
     app = fresh(PAGES[1])
     sp = specs(app)
     assert len(sp) == 6
-    for i in [2, 3, 4, 5]:  # C3 aujourd'hui, C4, C5, C6
+    for i in [2, 3, 4, 5]:  # C3, C5, puis C4 et C6 (repliés)
         assert len(sp[i]['data']) == 1 and colors(sp[i]['data'][0]) == [NEUTRAL]
-    sp = specs(fresh(PAGES[1], c3_mode='Évolution 2023→2025'))
-    assert [t['name'] for t in sp[2]['data']] == ['2023', '2025']
     sp = specs(fresh(PAGES[2]))
-    assert colors(sp[0]['data'][0]) == [NEUTRAL] and colors(sp[1]['data'][0]) == [NEUTRAL]  # P1, P3
-    assert {t['name'] for t in sp[2]['data']} == {'Fausse', 'Vraie'}  # P2 : vrai / faux
+    assert [t['name'] for t in sp[0]['data']] == ['Chaque jour', 'Rarement ou jamais']  # P4
+    assert colors(sp[1]['data'][0]) == [NEUTRAL] and colors(sp[2]['data'][0]) == [NEUTRAL]  # P1, P3
+    assert {t['name'] for t in sp[3]['data']} == {'Fausse', 'Vraie'}  # P2 : vrai / faux
     # R1 : une seule étiquette choisie → une seule couleur, sans légende
     app = fresh(PAGES[3], reco=RECOS[0])
     app.multiselect(key='r1_labels').set_value(['Note de la communauté']).run()
@@ -228,12 +234,142 @@ def colours():
 
 def masking():
     app = fresh(PAGES[2])
-    p3 = specs(app)[1]['data'][0]
+    p3 = specs(app)[2]['data'][0]
     assert not any('IA conversationnelle' in str(y) for y in p3['y']), p3['y']
     assert any('Masqué (moins de 50 personnes)' in c.value and 'IA conversationnelle (n = 33)' in c.value for c in app.caption)
     app = fresh(PAGES[2], '15–24 ans')
     assert any('Masqué (moins de 50 personnes)' in c.value for c in app.caption)
     print('masque n < 50 OK')
+
+
+def boxes(node):
+    """Cartes encadrées (st.container(border=True)) de l'arbre AppTest."""
+    out = []
+    for c in getattr(node, 'children', {}).values():
+        if c.type == 'flex_container' and c.proto.flex_container.border:
+            out.append(c)
+        out += boxes(c)
+    return out
+
+
+def markdowns(node):
+    out = [str(getattr(node, 'value', ''))] if node.type == 'markdown' else []
+    for c in getattr(node, 'children', {}).values():
+        out += markdowns(c)
+    return out
+
+
+def check_badges(app, where):
+    cards = boxes(app.main)
+    assert cards, where
+    for card in cards:
+        md = ' '.join(markdowns(card))
+        assert 'class="chip age"' in md or 'class="chip tous"' in md, (where, md[:200])
+    return cards
+
+
+def age_badges():
+    """Chaque carte (graphique ou chiffres) porte un repère encadré « filtre Âge » ; chaque chiffre clé aussi."""
+    for age in [at.ALL_AGES, '35 ans et plus']:
+        for page in PAGES[:3]:
+            check_badges(fresh(page, age), (page, age))
+        for reco in RECOS:
+            check_badges(fresh(PAGES[3], age, reco=reco), (reco, age))
+    app = fresh(PAGES[0])
+    hero = ' '.join(m.value for m in app.markdown if 'class="kpi"' in m.value)
+    assert hero.count('class="kpi"') == 4 and hero.count('class="chip') == 4, hero[:300]
+    assert 'Filtre Âge appliqué' in texts(fresh(PAGES[1]))
+    assert 'Le filtre Âge s’applique aux graphiques marqués « Filtre Âge »' in texts(app)
+    assert 'Outil réalisé dans le cadre du M2 DADEE, non officiel' in texts(app)
+    assert 'logo' not in ' '.join(str(m.value) for m in app.markdown if 'AMSE' in str(m.value))
+    # partiel : R3 actions, « 35 ans et plus » → tous âges, dit explicitement
+    t = texts(fresh(PAGES[3], '35 ans et plus', reco=RECOS[2]))
+    assert 'pas de groupe « 35 ans et plus » dans ce tableau' in t
+    assert 'sauf pour « 35 ans et plus »' in texts(fresh(PAGES[3], '15–24 ans', reco=RECOS[2]))
+    print('repères filtre Âge OK')
+
+
+def breaks():
+    """Courbes C1, C2, P6 : un trou à chaque rupture, aucun trait entre avant et après ; mention visible."""
+    sp = specs(fresh(PAGES[1]))
+    for spec, brk in [(sp[0], 2020), (sp[1], 2021)]:
+        for tr in spec['data']:
+            x, y = array(tr['x']), array(tr['y'])
+            gap = [i for i, v in enumerate(y) if v is None]
+            assert len(gap) == 1 and x[gap[0]] == brk - 0.5, (tr['name'], x, y)
+            assert tr.get('connectgaps') is False
+    p6 = specs(fresh(PAGES[2]))[-1]['data'][0]
+    assert None in array(p6['y'])
+    notes = [a['text'] for spec in sp[:2] for a in spec['layout'].get('annotations', [])]
+    assert notes == ['mesure changée en 2020', 'méthode changée en 2021'], notes
+    t = texts(fresh(PAGES[1]))
+    assert 'la courbe est coupée' in t and 'Depuis mars 2020' in t
+    assert 'Réseaux sociaux : 18 % → 39 % (2013–2020), puis 38 % → 37 % (2021–2025)' in t
+    assert 'deux fois moins' not in t and 'ont doublé' not in t and 'lues sur graphique' not in t
+    assert 'ne publie pas les 35–49 ans et les 15–49 ans de façon comparable' in t
+    print('ruptures OK')
+
+
+def r3_decision():
+    app = fresh(PAGES[3], reco=RECOS[2])
+    t = texts(app)
+    assert '25–44' not in t and 'tournées vers les 25–34 ans' in t
+    assert 'art. 56, § 2' in texts(fresh(PAGES[4]))
+    print('R3 et cadre juridique OK')
+
+
+def pdf_text(data):
+    with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
+        f.write(data)
+        f.flush()
+        pages = int(next(l for l in subprocess.run(['pdfinfo', f.name], capture_output=True, text=True).stdout.splitlines()
+                         if l.startswith('Pages:')).split()[1])
+        return pages, subprocess.run(['pdftotext', '-layout', f.name, '-'], capture_output=True, text=True).stdout
+
+
+def make_pdf(scope, page=None, age=None, reco=None, labels=None, **widgets):
+    app = fresh(page, age, reco, **widgets)
+    if labels:
+        app.multiselect(key='r1_labels').set_value(labels).run()
+    app.radio(key='pdf_scope').set_value(scope).run()
+    app.button(key='pdf_make').click().run()
+    assert not app.exception, str(app.exception)
+    assert any(b.label == 'Télécharger le PDF' for b in app.get('download_button'))
+    return list(app.session_state['_pdf'].values())[0]
+
+
+def pdf_export():
+    """PDF « page en cours » et « complet » : se génère, filtres écrits, bon découpage, taille raisonnable, aucun chemin local."""
+    cases = [('Page en cours', dict(page=PAGES[0])),
+             ('Page en cours', dict(page=PAGES[1], age='15–24 ans')),
+             ('Page en cours', dict(page=PAGES[3], age='35 ans et plus', reco=RECOS[0],
+                                    labels=['Bandeau de vérification', 'Note de la communauté'])),
+             ('Tableau de bord complet (5 pages)', dict(page=PAGES[2], age='15–24 ans', indicator=at.CORRECT_FALSE))]
+    for scope, kw in cases:
+        data = make_pdf(scope, **kw)
+        n, text = pdf_text(data)
+        flat = ' '.join(text.split())
+        assert data[:5] == b'%PDF-' and 20_000 < len(data) < 6_000_000, len(data)
+        for bad in ['/workspace', '/home/', '/tmp/', '/Users/', 'site-packages']:
+            assert bad.encode() not in data and bad not in text, bad
+        assert f'Filtre Âge : {kw.get("age", at.ALL_AGES)}' in flat, flat[:600]
+        assert 'Filtre Âge appliqué' in flat and 'le filtre Âge ne s’applique pas' in flat
+        assert 'Sources et méthode' in flat and 'Limites' in flat and 'Reuters Institute' in flat
+        assert 'n = ' in flat
+        if scope == 'Page en cours':
+            assert 2 <= n <= 9, n
+            assert kw['page'] in flat
+        else:
+            assert 12 <= n <= 30, n
+            assert all(p in flat for p in PAGES), 'les cinq pages'
+            assert all(f'{r.split(" · ")[0]}.' in flat for r in RECOS)
+            assert f'indicateur des graphiques P1 et P3 : « {at.CORRECT_FALSE} »' in flat
+        if kw.get('page') == PAGES[1]:
+            assert '65,1 % → 65,8 %' in flat and 'Sources et précisions' in flat
+        if kw.get('labels'):
+            assert 'étiquettes comparées en R1 : Bandeau de vérification, Note de la communauté' in flat
+            assert 'R1 · Bandeau de vérification' in flat
+    print('export PDF OK')
 
 
 def downloads():
@@ -272,6 +408,10 @@ for page in PAGES:
         for reco in app.radio(key='reco').options:
             app.radio(key='reco').set_value(reco).run()
             assert not app.exception, (reco, str(app.exception))
+app.radio(key='pdf_scope').set_value('Tableau de bord complet (5 pages)').run()
+app.button(key='pdf_make').click().run()
+assert not app.exception, str(app.exception)
+assert list(app.session_state['_pdf'].values())[0][:5] == b'%PDF-'
 import arcom_tables
 assert Path(arcom_tables.__file__).resolve().parent == here, arcom_tables.__file__
 print('cloud-style arcom OK')
@@ -302,6 +442,10 @@ def main():
     colours()
     masking()
     downloads()
+    age_badges()
+    breaks()
+    r3_decision()
+    pdf_export()
     cloud_style_load()
     if '--rapide' not in sys.argv:
         existing_tests()

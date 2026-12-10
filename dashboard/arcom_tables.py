@@ -14,7 +14,9 @@ import note_tables as nt
 HERE = Path(__file__).resolve().parent
 LONG = HERE / 'data_longues'
 FILES = ['series_longues.csv', 'oecd_truthquest_france.csv', 'coupes_enquete_fausses_infos.csv',
-         'confiance_barometre_2023_2025.csv']
+         'confiance_barometre_2023_2025.csv', 'reuters_france_exact.csv']
+TV_BREAK = 2020  # Médiamétrie : nouvelle mesure depuis mars 2020 (écoute hors domicile et autres écrans)
+REUTERS_BREAK = 2021  # Reuters : depuis 2021, les personnes sans info le mois passé restent dans l'échantillon
 ALL_AGES = nt.ALL_AGES
 AGE_FILTER = [ALL_AGES, '15–24 ans', '25–34 ans', '35 ans et plus']
 OLDER = ['35–44 ans', '45–59 ans', '60 ans et plus']  # enquête : « 35 ans et plus » = ces trois groupes
@@ -273,17 +275,55 @@ def tv_duration(s):
 REUTERS_GROUPS = ['Télévision', 'Réseaux sociaux', 'Presse papier']
 
 
-def reuters_sources(s):
-    d = series(s)
-    d = d[(d.source == 'Reuters DNR') & (d.indicateur == 'Source d’info utilisée la semaine passée')
-          & d.groupe.isin(REUTERS_GROUPS)]
-    return table([dict(row=int(r.annee), series=r.groupe, value=r.valeur) for r in d.itertuples()], sort=False)
+def reuters_exact(r, indicateur):
+    """Valeurs exactes retenues (graphiques vectoriels des pages France, voir data_longues/README.md)."""
+    return r[(r.retenue == 'oui') & (r.indicateur == indicateur)]
 
 
-def reuters_trust(s):
-    d = series(s)
-    d = d[(d.source == 'Reuters DNR') & (d.indicateur == 'Confiance dans l’info « la plupart du temps »')]
-    return table([dict(row=int(r.annee), series='Ensemble', value=r.valeur) for r in d.itertuples()], sort=False)
+def reuters_sources(r):
+    d = reuters_exact(r, 'Source d’info utilisée la semaine passée')
+    d = d[d.groupe.isin(REUTERS_GROUPS)]
+    return table([dict(row=int(x.annee), series=x.groupe, value=x.valeur) for x in d.itertuples()], sort=False)
+
+
+def reuters_trust(r, s):
+    """2015–2025 : valeurs exactes ; 2026 : page web France 2026 (séries longues)."""
+    d = reuters_exact(r, 'Confiance dans l’info « la plupart du temps »')
+    rows = [dict(row=int(x.annee), series='Ensemble', value=x.valeur) for x in d.itertuples()]
+    late = series(s)
+    late = late[(late.source == 'Reuters DNR') & (late.indicateur == 'Confiance dans l’info « la plupart du temps »')
+                & (late.annee > d.annee.max())]
+    rows += [dict(row=int(x.annee), series='Ensemble', value=x.valeur) for x in late.itertuples()]
+    return table(rows, sort=False)
+
+
+def periods(t, brk):
+    """Pour chaque série : (début, fin) avant la rupture et (début, fin) après, en (année, valeur)."""
+    out = {}
+    for s_, sub in t.sort_values('row').groupby('series', sort=False):
+        before, after = sub[sub.row < brk], sub[sub.row >= brk]
+        out[s_] = [((int(p.row.iloc[0]), float(p.value.iloc[0])), (int(p.row.iloc[-1]), float(p.value.iloc[-1])))
+                   for p in (before, after) if len(p)]
+    return out
+
+
+# ---------------------------------------------------------------- repère « filtre Âge » (affichage et PDF)
+AGE_BADGES = {
+    'oui': 'Filtre Âge appliqué',
+    'externe': 'Source externe — le filtre Âge ne s’applique pas',
+    'tous': 'Tous âges — le filtre Âge ne s’applique pas',
+    'par_age': 'Comparaison par âge — le filtre Âge ne s’applique pas',
+    'fixe': '15–24 ans seulement — le filtre Âge ne s’applique pas',
+}
+
+
+def age_badge(kind, age=ALL_AGES):
+    """(texte, filtre appliqué ?) ; « partiel » : tableau déjà calculé sans groupe « 35 ans et plus »."""
+    if kind == 'partiel':
+        if age == '35 ans et plus':
+            return 'Tous âges ici (pas de groupe « 35 ans et plus » dans ce tableau) — le filtre Âge ne s’applique pas', False
+        return 'Filtre Âge appliqué, sauf pour « 35 ans et plus » (tous âges alors)', True
+    return AGE_BADGES[kind], kind == 'oui'
 
 
 def long_value(s, source, indicateur, groupe, annee=None):
@@ -387,47 +427,48 @@ def key_figures(frames, full):
 def catalog(frames, full, long, age):
     """Toutes les tables affichées, pour le filtre d'âge choisi : clé → (page, graphique, source, table)."""
     s, o, c, cf = long['series_longues'], long['oecd_truthquest_france'], long['coupes_enquete_fausses_infos'], long['confiance_barometre_2023_2025']
+    rx = long['reuters_france_exact']
     out = {}
 
-    def add(key, page, title, source, t):
-        out[key] = dict(page=page, graphique=title, source=source, table=t)
+    def add(key, page, title, source, t, filtre):
+        out[key] = dict(page=page, graphique=title, source=source, table=t, filtre=filtre)
 
     P0, P1, P2, P3 = 'Constat', 'Problème', 'Recommandations', 'L’essentiel'
-    add('K', P3, 'Chiffres clés (tous âges, sauf le premier : 15–24 ans)', f'{SRC_BARO25} ; {SRC_SURVEY}', key_figures(frames, full))
-    add('C1', P0, 'C1 Durée de télévision par jour (minutes)', SRC_DEPS, tv_duration(s))
-    add('C2', P0, 'C2 Sources utilisées la semaine passée (%)', SRC_REUTERS, reuters_sources(s))
-    add('C3', P0, f'C3 Canaux utilisés chaque jour, 2025 · {age}', SRC_BARO25, daily(frames, '2025', age))
-    add('C3b', P0, f'C3 Canaux utilisés chaque jour, 2023 · {age}', SRC_BARO23, daily(frames, '2023', age))
-    add('C4', P0, f'C4 Canal préféré, 2025 · {age}', SRC_BARO25, preferred(frames, age))
-    add('C5', P0, f'C5 Plateformes utilisées chaque jour, 2025 · {age}', SRC_BARO25, platforms(frames, age))
-    add('C6', P0, 'C6 Média le plus cité par les 15–24 ans, France (%)', SRC_EURO, eurobarometer(s))
+    add('K', P3, 'Chiffres clés (tous âges, sauf le premier : 15–24 ans)', f'{SRC_BARO25} ; {SRC_SURVEY}', key_figures(frames, full), 'tous')
+    add('C1', P0, 'C1 Durée de télévision par jour (minutes)', SRC_DEPS, tv_duration(s), 'externe')
+    add('C2', P0, 'C2 Sources utilisées la semaine passée (%)', SRC_REUTERS, reuters_sources(rx), 'externe')
+    add('C3', P0, f'C3 Canaux utilisés chaque jour, 2025 · {age}', SRC_BARO25, daily(frames, '2025', age), 'oui')
+    add('C3b', P0, f'C3 Canaux utilisés chaque jour, 2023 · {age}', SRC_BARO23, daily(frames, '2023', age), 'oui')
+    add('C4', P0, f'C4 Canal préféré, 2025 · {age}', SRC_BARO25, preferred(frames, age), 'oui')
+    add('C5', P0, f'C5 Plateformes utilisées chaque jour, 2025 · {age}', SRC_BARO25, platforms(frames, age), 'oui')
+    add('C6', P0, 'C6 Média le plus cité par les 15–24 ans, France (%)', SRC_EURO, eurobarometer(s), 'externe')
     for name in INDICATORS:
-        add(f'P1:{name}', P1, f'P1 {name}, par âge', SRC_SURVEY, indicator_by_age(full, name))
-        add(f'P3:{name}', P1, f'P3 {name}, selon le canal préféré · {age}', SRC_SURVEY, indicator_by_channel(full, name, age))
-    add('P2', P1, f'P2 Part qui juge correctement chaque publication · {age}', SRC_SURVEY, correct_by_post(full, age))
-    add('P4', P1, 'P4 Usagers quotidiens des réseaux sociaux vs rares', SRC_SURVEY, usage_groups(c))
-    add('P5', P1, 'P5 Score Truth Quest (sur 100), par âge', SRC_OECD, truthquest(o))
-    add('P6', P1, 'P6 Confiance dans l’information « la plupart du temps » (%)', SRC_REUTERS, reuters_trust(s))
-    add('P6b', P1, 'P6 Fait confiance pour s’informer, janvier 2026 (%)', SRC_LACROIX, lacroix(s))
-    add('R1', P2, f'R1 Fausses publications jugées exactes selon l’étiquette · {age}', SRC_SURVEY, banner_pooled(full, age))
-    add('R1post', P2, f'R1 Par publication · {age}', SRC_SURVEY, banner_by_post(full, age))
-    add('R1age', P2, 'R1 Effet du bandeau par âge', SRC_SURVEY, banner_by_age(full))
-    add('R1true', P2, 'R1 Publication vraie n° 10 jugée exacte selon l’étiquette', SRC_SURVEY, banner_true_post(full))
-    add('R1ext', P2, 'R1 Études extérieures (variation en %)', 'Martel et Rand 2024 [10] ; Chuai et al. 2024, Slaughter et al. 2025 [11]', EXTERNAL)
-    add('R2fmt', P2, f'R2 Format privilégié, 2023 · {age}', SRC_BARO23, formats(frames, age))
-    add('R2len', P2, f'R2 Durée préférée d’une vidéo d’information, 2023 · {age}', SRC_BARO23, video_length(frames, age))
-    add('R2yt', P2, f'R2 Durée préférée sur YouTube, 2025 · {age}', SRC_BARO25, youtube_length(frames, age))
-    add('R2short', P2, 'R2 Vidéos courtes au moins chaque semaine (%)', SRC_TAV, short_videos(s))
-    add('R2tv', P2, 'R2 18–24 ans : télévision publique et réseaux sociaux (%)', SRC_OECD, public_tv(o))
-    add('R2ref', P2, f'R2 « Source de référence » parmi ceux qui la suivent · {age}', SRC_BARO25, reference_sources(cf, age))
-    add('R3age', P2, 'R3 Juge correctement les fausses publications, par âge', SRC_SURVEY, indicator_by_age(full, CORRECT_FALSE))
-    add('R3unknown', P2, 'R3 Ne connaît pas l’outil de vérification (tous âges)', SRC_SURVEY, tools(c, '9b.'))
-    add('R3useful', P2, 'R3 Outil jugé efficace par ceux qui l’utilisent (tous âges)', SRC_SURVEY, tools(c, '10.'))
+        add(f'P1:{name}', P1, f'P1 {name}, par âge', SRC_SURVEY, indicator_by_age(full, name), 'par_age')
+        add(f'P3:{name}', P1, f'P3 {name}, selon le canal préféré · {age}', SRC_SURVEY, indicator_by_channel(full, name, age), 'oui')
+    add('P2', P1, f'P2 Part qui juge correctement chaque publication · {age}', SRC_SURVEY, correct_by_post(full, age), 'oui')
+    add('P4', P1, 'P4 Usagers quotidiens des réseaux sociaux vs rares', SRC_SURVEY, usage_groups(c), 'tous')
+    add('P5', P1, 'P5 Score Truth Quest (sur 100), par âge', SRC_OECD, truthquest(o), 'externe')
+    add('P6', P1, 'P6 Confiance dans l’information « la plupart du temps » (%)', SRC_REUTERS, reuters_trust(rx, s), 'externe')
+    add('P6b', P1, 'P6 Fait confiance pour s’informer, janvier 2026 (%)', SRC_LACROIX, lacroix(s), 'externe')
+    add('R1', P2, f'R1 Fausses publications jugées exactes selon l’étiquette · {age}', SRC_SURVEY, banner_pooled(full, age), 'oui')
+    add('R1post', P2, f'R1 Par publication · {age}', SRC_SURVEY, banner_by_post(full, age), 'oui')
+    add('R1age', P2, 'R1 Effet du bandeau par âge', SRC_SURVEY, banner_by_age(full), 'par_age')
+    add('R1true', P2, 'R1 Publication vraie n° 10 jugée exacte selon l’étiquette', SRC_SURVEY, banner_true_post(full), 'tous')
+    add('R1ext', P2, 'R1 Études extérieures (variation en %)', 'Martel et Rand 2024 [10] ; Chuai et al. 2024, Slaughter et al. 2025 [11]', EXTERNAL, 'externe')
+    add('R2fmt', P2, f'R2 Format privilégié, 2023 · {age}', SRC_BARO23, formats(frames, age), 'oui')
+    add('R2len', P2, f'R2 Durée préférée d’une vidéo d’information, 2023 · {age}', SRC_BARO23, video_length(frames, age), 'oui')
+    add('R2yt', P2, f'R2 Durée préférée sur YouTube, 2025 · {age}', SRC_BARO25, youtube_length(frames, age), 'oui')
+    add('R2short', P2, 'R2 Vidéos courtes au moins chaque semaine (%)', SRC_TAV, short_videos(s), 'par_age')
+    add('R2tv', P2, 'R2 18–24 ans : télévision publique et réseaux sociaux (%)', SRC_OECD, public_tv(o), 'externe')
+    add('R2ref', P2, f'R2 « Source de référence » parmi ceux qui la suivent · {age}', SRC_BARO25, reference_sources(cf, age), 'oui')
+    add('R3age', P2, 'R3 Juge correctement les fausses publications, par âge', SRC_SURVEY, indicator_by_age(full, CORRECT_FALSE), 'par_age')
+    add('R3unknown', P2, 'R3 Ne connaît pas l’outil de vérification (tous âges)', SRC_SURVEY, tools(c, '9b.'), 'tous')
+    add('R3useful', P2, 'R3 Outil jugé efficace par ceux qui l’utilisent (tous âges)', SRC_SURVEY, tools(c, '10.'), 'tous')
     g = coupe_group(age) or 'Ensemble'
-    add('R3actions', P2, f'R3 Actions citées parmi les trois plus efficaces · {g}', SRC_SURVEY, actions(c, age))
-    add('R3vigil', P2, 'R3 Jugement correct des fausses publications selon la vérification déclarée', SRC_SURVEY, vigilance(c))
-    add('R4daily', P2, 'R4 S’informe chaque jour via une IA conversationnelle, 2025', SRC_BARO25, ia_daily(frames))
-    add('R4trust', P2, 'R4 Fait confiance aux informations venant d’une IA conversationnelle, 2025', SRC_BARO25, ia_trust(cf))
+    add('R3actions', P2, f'R3 Actions citées parmi les trois plus efficaces · {g}', SRC_SURVEY, actions(c, age), 'partiel')
+    add('R3vigil', P2, 'R3 Jugement correct des fausses publications selon la vérification déclarée', SRC_SURVEY, vigilance(c), 'tous')
+    add('R4daily', P2, 'R4 S’informe chaque jour via une IA conversationnelle, 2025', SRC_BARO25, ia_daily(frames), 'par_age')
+    add('R4trust', P2, 'R4 Fait confiance aux informations venant d’une IA conversationnelle, 2025', SRC_BARO25, ia_trust(cf), 'par_age')
     return out
 
 
