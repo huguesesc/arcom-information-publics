@@ -15,7 +15,10 @@ from pathlib import Path
 from textwrap import wrap
 import pandas as pd
 import plotly.graph_objects as go
-import streamlit as st
+import streamlit as _streamlit
+from i18n import TranslatedStreamlit, init_language, language_changed, language, t as tr, using_language, table as translated_table
+init_language(_streamlit)
+st = TranslatedStreamlit(_streamlit)
 from palette import HOVERLABEL
 from data import CACHE, SOURCE_URL, load_snapshot
 import judgments_data as jd
@@ -111,6 +114,54 @@ div[class*="st-key-carte_r"] p{{font-size:.95rem}}
 </style>''', unsafe_allow_html=True)
 
 
+st.markdown("""<style>
+.block-container{padding-top:4.6rem!important}
+.st-key-entete_bloc{position:relative}
+.st-key-lang{position:absolute;top:-42px;right:0;width:auto!important;min-width:0;z-index:5}
+.st-key-lang [data-testid="stButtonGroup"]{width:auto!important;justify-content:flex-end}
+
+.st-key-lang button{border:1px solid #005FE8!important;color:#141433!important;border-radius:20px!important;padding:4px 10px!important;white-space:nowrap}
+.st-key-lang button[aria-checked=true]{background:#005FE8!important;color:white!important}
+.st-key-lang button[aria-checked=true] p{color:white!important}
+.st-key-lang button:focus-visible{outline:2px solid #141433}
+div.st-key-publication_fr, div.st-key-publication_en{border:1px solid #DFDFE5;border-radius:5px;padding:14px 18px;margin:8px 0}
+.publication-title{font-weight:700;color:#141433;margin-bottom:3px}
+.publication-meta{font-size:.8rem;color:#656578;margin-top:5px}
+.publication-icon{color:#005FE8;text-align:center;line-height:0}
+.publication-icon svg{width:30px;height:36px}
+</style>""", unsafe_allow_html=True)
+
+
+DOC_ICON = ('<svg viewBox="0 0 30 36" xmlns="http://www.w3.org/2000/svg"><path d="M3 1h16l8 8v26H3z" fill="#005FE8"/>'
+            '<path d="M19 1v8h8z" fill="#9CC3FF"/><rect x="7" y="15" width="16" height="2" fill="#fff"/>'
+            '<rect x="7" y="20" width="16" height="2" fill="#fff"/><rect x="7" y="25" width="10" height="2" fill="#fff"/></svg>')
+
+
+def publication_downloads():
+    publications = Path(__file__).resolve().parent / 'publications'
+    docs = [
+        ('fr', 'note_information_ARCOM_FR.pdf', 'en français', 'version française',
+         'Les jeunes s’informent surtout sur les réseaux sociaux : comment l’ARCOM peut agir sur la qualité de l’information'),
+        ('en', 'information_note_ARCOM_EN.pdf', 'en anglais', 'version anglaise',
+         'Young people mainly get their news from social media: how ARCOM can act on the quality of information'),
+    ]
+    for code, filename, doc_language, version, title in docs:
+        path = publications / filename
+        with st.container(key=f'publication_{code}'):
+            icon, text, download = st.columns([.5, 8, 1.8], vertical_alignment='center')
+            with icon:
+                st.markdown('<div class="publication-icon" aria-hidden="true">' + DOC_ICON + '</div>', unsafe_allow_html=True)
+            with text:
+                size = fr(path.stat().st_size / 1_000_000, 2)
+                unit = 'MB' if language() == 'en' else 'Mo'
+                st.markdown(f'<div class="publication-title">Télécharger la note d’information · {version}</div>'
+                            f'<div>{title}</div><div class="publication-meta">Note d’information · PDF · '
+                            f'{size} {unit} · {doc_language} · Version provisoire</div>', unsafe_allow_html=True)
+            with download:
+                st.download_button('Télécharger ↓', path.read_bytes(), filename, 'application/pdf',
+                                   key=f'publication_download_{code}', on_click='ignore')
+
+
 # ---------------------------------------------------------------- données (même logique qu'app_note.py)
 @st.cache_resource(show_spinner=False)
 def prepare_cloud_data():
@@ -204,11 +255,15 @@ TV_BREAK_TEXT = 'mesure changée en 2020'
 
 
 def recording():
-    return isinstance(st, Recorder)
+    return isinstance(st.target, Recorder)
 
 
 def label(text, width=34):
-    return '<br>'.join(wrap(str(text), width)) or str(text)
+    return '<br>'.join(wrap(str(tr(text)), width)) or str(tr(text))
+
+
+def t_unit(unit):
+    return tr(unit).replace(' %', '%') if language() == 'en' else unit
 
 
 def n_text(n):
@@ -217,6 +272,8 @@ def n_text(n):
 
 def show(fig, key, height, top=10):
     fig.update_layout(**LAYOUT, height=height)
+    if language() == 'en':
+        fig.update_layout(separators='.,')
     fig.update_layout(margin=dict(t=top))
     st.plotly_chart(fig, width='stretch', key=key, config=CONFIG)
 
@@ -225,11 +282,12 @@ def masked_note(t):
     masked = t[t.value.isna()]
     if len(masked):
         st.caption('Masqué (moins de 50 personnes) : '
-                   + ', '.join(f'{r.row} (n = {n_text(r.n)})' for r in masked.itertuples()))
+                   + ', '.join(f'{tr(r.row)} (n = {n_text(r.n)})' for r in masked.itertuples()))
 
 
 def hbars(t, key, unit=' %', xmax=100, digits=1, sort=True):
     """Barres horizontales d'une seule couleur, la plus grande en haut ; n au survol."""
+    unit = t_unit(unit)
     if sort:
         t = t.sort_values('value', ascending=False, na_position='last', kind='stable')
     shown = t[t.value.notna()]
@@ -249,6 +307,7 @@ def hbars(t, key, unit=' %', xmax=100, digits=1, sort=True):
 
 def gbars(t, order, colors, key, unit=' %', xmax=100, digits=1, overlay=False):
     """Barres horizontales groupées : la couleur porte le sens (année, étiquette, groupe comparé)."""
+    unit = t_unit(unit)
     if recording():
         st.chart('gbars', t, order=order, colors=colors, unit=unit, xmax=xmax, digits=digits)
         masked_note(t)
@@ -258,7 +317,7 @@ def gbars(t, order, colors, key, unit=' %', xmax=100, digits=1, overlay=False):
     for s in order:
         sub = t[(t.series == s) & t.value.notna()]
         fig.add_trace(go.Bar(
-            x=sub.value, y=[label(r) for r in sub.row], orientation='h', name=s, marker_color=colors[s],
+            x=sub.value, y=[label(r) for r in sub.row], orientation='h', name=tr(s), marker_color=colors[s],
             text=[fr(v, digits) + unit for v in sub.value], textposition='outside', cliponaxis=False,
             textfont=dict(color=NAVY), customdata=[n_text(n) for n in sub.n],
             hovertemplate='%{y}<br>%{fullData.name} : <b>%{text}</b><br>n = %{customdata}<extra></extra>'))
@@ -278,6 +337,7 @@ def ends(t, brk):
 
 def lines(t, colors, key, unit, ymax, brk, brk_text, text=None, height=310, ytitle=None):
     """Courbes (séries dans le temps) : deux segments séparés, sans trait entre eux, à la rupture `brk`."""
+    unit = t_unit(unit)
     text = text or (lambda v: fr(v, 0) + unit)
     labelled = ends(t, brk)
     if recording():
@@ -292,17 +352,17 @@ def lines(t, colors, key, unit, ymax, brk, brk_text, text=None, height=310, ytit
         y = list(sub.value[sub.row < brk]) + [None] + list(sub.value[sub.row >= brk])
         shown = ['' if v is None or r not in labelled else text(v) for r, v in zip(x, y)]
         fig.add_trace(go.Scatter(
-            x=x, y=y, name=s, mode='lines+markers+text', line=dict(color=color, width=3), connectgaps=False,
+            x=x, y=y, name=tr(s), mode='lines+markers+text', line=dict(color=color, width=3), connectgaps=False,
             marker=dict(size=6, color=color), text=shown, textposition='top center', textfont=dict(color=NAVY, size=11),
             customdata=['' if v is None else text(v) for v in y],
             hovertemplate='%{x} · %{fullData.name}<br><b>%{customdata}</b><extra></extra>'))
     fig.add_vline(x=brk - 0.5, line_dash='dot', line_color='#8A8A9A')
-    fig.add_annotation(x=brk - 0.5, y=ymax * 0.01, yanchor='bottom', text=brk_text, showarrow=False, xanchor='left',
+    fig.add_annotation(x=brk - 0.5, y=ymax * 0.01, yanchor='bottom', text=tr(brk_text), showarrow=False, xanchor='left',
                        xshift=4, font=dict(size=10, color='#55556A'), bgcolor='rgba(255,255,255,.85)')
     fig.update_layout(showlegend=len(colors) > 1, legend=dict(orientation='h', y=1.0, yanchor='bottom', x=0),
                       xaxis=dict(tickmode='array', tickvals=sorted(t.row.unique()), showgrid=False),
                       yaxis=dict(range=[0, ymax], ticksuffix=unit if unit.strip() == '%' else '', showgrid=True,
-                                 gridcolor=GRID, title=ytitle))
+                                 gridcolor=GRID, title=tr(ytitle)))
     show(fig, key, height, top=30)
 
 
@@ -310,7 +370,7 @@ def chip(filtre):
     """Petite puce discrète : « Filtre Âge » (bleu clair) ou « Tous âges » (gris) ; l'explication au survol."""
     text, applied = filtre
     name = ('Filtre Âge (en partie)' if 'sauf' in text else 'Filtre Âge') if applied else 'Tous âges'
-    return f'<span class="chip {"age" if applied else "tous"}" title="{text}">{name}</span>'
+    return f'<span class="chip {"age" if applied else "tous"}" title="{tr(text)}">{name}</span>'
 
 
 def head(title, filtre, level=3):
@@ -428,13 +488,16 @@ class Recorder:
         self._add('text', text=f'**{value}** {label}')
 
     def chart(self, kind, table, **params):
-        self._add('chart', chart=kind, table=table, **params)
+        params = {k: ([tr(v) for v in value] if k == 'order' else
+                      {tr(a): b for a, b in value.items()} if k == 'colors' else tr(value))
+                  for k, value in params.items()}
+        self._add('chart', chart=kind, table=translated_table(table), **params)
 
     def badges(self, texts, warn, filtre):
-        self._add('badges', texts=list(texts), warn=warn, filtre=filtre)
+        self._add('badges', texts=[tr(x) for x in texts], warn=warn, filtre=(tr(filtre[0]), filtre[1]))
 
     def html_figures(self, figures):
-        self._add('figures', figures=figures)
+        self._add('figures', figures=[(v, tr(txt), (tr(f[0]), f[1])) for v, txt, f in figures])
 
     def __getattr__(self, name):  # plotly_chart, download_button, divider… : rien à garder
         return lambda *a, **k: None
@@ -457,9 +520,10 @@ def record_page(name, state):
     """Rejoue la page `name` avec les filtres `state` ; renvoie la liste des éléments (texte, pastilles, tableaux)."""
     global st
     real, rec = st, Recorder(state)
-    st = rec  # shortcut: échange le module global le temps du rendu ; sûr car un rendu Streamlit est séquentiel
+    st = TranslatedStreamlit(rec)  # shortcut: échange le module global le temps du rendu ; sûr car un rendu Streamlit est séquentiel
     try:
-        PAGE_FUNCS[name](state['age'])
+        with using_language(state.get('lang', language())):
+            PAGE_FUNCS[name](state['age'])
     finally:
         st = real
     return rec.items
@@ -523,6 +587,8 @@ def page_home(age):
         st.markdown(f'<div class="heros"><div><h2>{HOME_TITLE}</h2><div class="intro">{intro}</div>'
                     f'<div class="kpis">{kpis}</div></div><div class="decor"><img alt="" '
                     f'src="{data_uri("chiffres-cles.svg", "image/svg+xml")}"></div></div>', unsafe_allow_html=True)
+    if not recording():
+        publication_downloads()
     details(f'15–24 ans : n = {nfr(k.n[0])} (baromètre Arcom 2025). Enquête fausses informations : n = {nfr(k.n[1])} ; '
             f'{nfr(k.n[4])} jugements avec bandeau, {nfr(k.n[3])} sans étiquette (étiquette tirée au hasard).',
             'Ces chiffres sont ceux de la note ; ils ne changent pas avec le filtre Âge.',
@@ -1022,7 +1088,7 @@ PAGE_FUNCS = {PAGES[0]: page_home, PAGES[1]: page_constat, PAGES[2]: page_proble
 
 # ---------------------------------------------------------------- export PDF
 PDF_SCOPES = ['Page en cours', 'Tableau de bord complet (6 pages)']
-STATE_KEYS = ['age', 'indicator', 'reco', 'r1_labels', 'infos_onglet', 'fi_source', 'fi_mode', 'fi_periode',
+STATE_KEYS = ['lang', 'age', 'indicator', 'reco', 'r1_labels', 'infos_onglet', 'fi_source', 'fi_mode', 'fi_periode',
               'fi_support', 'couv_source', 'couv_annee', 'couv_support', 'tp_periode', 'tp_support', 'tp_vue',
               'tp_famille', 'dec_chaine', 'dec_annee', 'dec_type', 'p22_support']
 
@@ -1056,17 +1122,23 @@ def pdf_export(page):
         sign = json.dumps([scope, state], sort_keys=True, ensure_ascii=False)
         data = st.session_state.get('_pdf', {}).get(sign)
         if data:
-            name = 'arcom_tableau_de_bord_complet.pdf' if scope != PDF_SCOPES[0] else 'arcom_page_en_cours.pdf'
+            name = ('arcom_full_dashboard.pdf' if scope != PDF_SCOPES[0] else 'arcom_current_page.pdf') if language() == 'en' else \
+               ('arcom_tableau_de_bord_complet.pdf' if scope != PDF_SCOPES[0] else 'arcom_page_en_cours.pdf')
             st.download_button('Télécharger le PDF', data, name, 'application/pdf', key='pdf_download')
         else:
             st.caption('Le PDF reprend les filtres choisis (âge, indicateur, recommandation, étiquettes) et les précisions.')
 
 
 # ---------------------------------------------------------------- page
-st.markdown(f'<div class="entete"><img src="{data_uri("logo_arcom.png", "image/png")}" alt="Arcom">'
-            '<div><div class="titre">Les jeunes s’informent surtout sur les réseaux sociaux : comment l’Arcom peut agir</div>'
-            '<div class="sous">Tableau de bord de la note d’information · pourcentages pondérés, comparaisons simples</div>'
-            '</div></div>', unsafe_allow_html=True)
+# sélecteur FR | EN en haut à droite, au-dessus de l'en-tête (comme la barre d'outils d'arcom.fr), visible sur toutes les pages
+with st.container(key='entete_bloc'):
+    st.segmented_control('Langue / Language', ['fr', 'en'], key='lang', required=True,
+             format_func=str.upper, label_visibility='collapsed', on_change=language_changed,
+             translate=False)
+    st.markdown(f'<div class="entete"><img src="{data_uri("logo_arcom.png", "image/png")}" alt="Arcom">'
+                '<div><div class="titre">Les jeunes s’informent surtout sur les réseaux sociaux : comment l’Arcom peut agir</div>'
+                '<div class="sous">Tableau de bord de la note d’information · pourcentages pondérés, comparaisons simples</div>'
+                '</div></div>', unsafe_allow_html=True)
 page = st.radio('Page', PAGES, horizontal=True, key='page', label_visibility='collapsed')
 top_left, top_right = st.columns([3, 1], vertical_alignment='center')
 with top_left:
