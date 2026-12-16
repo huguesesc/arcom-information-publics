@@ -7,6 +7,7 @@ Un groupe de moins de 50 personnes (ou jugements) n'a pas de valeur.
 """
 from pathlib import Path
 import pandas as pd
+from i18n import language
 from data import CHANNELS, estimate
 import judgments_data as jd
 import note_tables as nt
@@ -39,11 +40,11 @@ SRC_LACROIX = 'La Croix – Verian – La Poste, janvier 2026 [8]'
 
 # ---------------------------------------------------------------- format français
 def fr(x, digits=1):
-    return f'{x:.{digits}f}'.replace('.', ',').replace('-', '−')
+    return (f'{x:,.{digits}f}' if language() == 'en' else f'{x:.{digits}f}'.replace('.', ',')).replace('-', '−')
 
 
 def pct(x, digits=1):
-    return f'{fr(x, digits)} %'
+    return fr(x, digits) + ('%' if language() == 'en' else ' %')
 
 
 def hm(minutes):
@@ -52,7 +53,7 @@ def hm(minutes):
 
 
 def nfr(n):
-    return f'{int(n):,}'.replace(',', ' ')
+    return f'{int(n):,}' if language() == 'en' else f'{int(n):,}'.replace(',', ' ')
 
 
 # ---------------------------------------------------------------- outils

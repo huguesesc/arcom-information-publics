@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from fpdf import FPDF
 from arcom_tables import fr, nfr
+from i18n import t as tr, language, using_language
 
 NEUTRAL = '#005FE8'  # bleu Arcom
 TEXT = '#141433'  # marine Arcom
@@ -33,7 +34,9 @@ plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.edgecol
 
 def date_fr(d=None):
     d = d or dt.date.today()
-    return f'{d.day} {MONTHS[d.month - 1]} {d.year}'
+    months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+              'September', 'October', 'November', 'December'] if language() == 'en' else MONTHS
+    return f'{d.day} {months[d.month - 1]} {d.year}'
 
 
 # ---------------------------------------------------------------- graphiques (mêmes tableaux que Plotly)
@@ -103,12 +106,12 @@ def lines(t, colors, unit, ymax, brk, brk_text, text, labelled, ytitle=None, **_
                 if r in labelled:
                     ax.annotate(text(v), (r, v), textcoords='offset points', xytext=(0, 6), ha='center', fontsize=7, color=c)
     ax.axvline(brk - 0.5, color='#5F6B67', ls=':', lw=1)
-    ax.set_xlabel(f'Pointillé : {brk_text}', fontsize=7, color='#5F4A2A')
+    ax.set_xlabel(tr(f'Pointillé : {brk_text}'), fontsize=7, color='#5F4A2A')
     years = sorted(t.row.unique())
     ax.set_xticks(years, [str(y) for y in years], fontsize=7, rotation=0 if len(years) < 12 else 45)
     ax.set_ylim(0, ymax)
     if unit.strip() == '%':
-        ax.yaxis.set_major_formatter(lambda x, _: f'{x:.0f} %')
+        ax.yaxis.set_major_formatter(lambda x, _: f'{x:.0f}' + ('%' if language() == 'en' else ' %'))
     if ytitle:
         ax.set_ylabel(ytitle, fontsize=7.5)
     ax.grid(axis='y', color='#E6ECEA')
@@ -132,13 +135,13 @@ def clean(text):
 class Report(FPDF):
     def __init__(self, subtitle, logo=None, note=''):
         super().__init__(format='A4')
-        self.subtitle, self.logo, self.note = subtitle, logo, note
+        self.subtitle, self.logo, self.note = tr(subtitle), logo, note
         for style, name in [('', 'DejaVuSans.ttf'), ('B', 'DejaVuSans-Bold.ttf'), ('I', 'DejaVuSans-Oblique.ttf'),
                             ('BI', 'DejaVuSans-BoldOblique.ttf')]:
             self.add_font('DejaVu', style, str(FONTS / name))
         self.set_auto_page_break(True, margin=15)
         self.set_margins(15, 20, 15)
-        self.set_title('Tableau de bord Arcom')
+        self.set_title(tr('Tableau de bord Arcom'))
         self.set_creator('app_arcom.py')
         self.set_producer('fpdf2')
 
@@ -154,17 +157,17 @@ class Report(FPDF):
         self.set_y(-12)
         self.set_font('DejaVu', '', 6.8)
         self.set_text_color(*GREY_TEXT)
-        self.cell(0, 4, self.note, align='C', new_x='LMARGIN', new_y='NEXT')
+        self.cell(0, 4, tr(self.note), align='C', new_x='LMARGIN', new_y='NEXT')
         self.cell(0, 4, f'{self.subtitle} · page {self.page_no()}/{{nb}}', align='C')
 
     def para(self, text, size=9, style='', color=NAVY_RGB, h=4.6):
         self.set_font('DejaVu', style, size)
         self.set_text_color(*color)
-        self.multi_cell(0, h, clean(text), markdown=True, align='L', new_x='LMARGIN', new_y='NEXT')
+        self.multi_cell(0, h, clean(tr(text)), markdown=True, align='L', new_x='LMARGIN', new_y='NEXT')
 
     def block(self, text, size=9, color=NAVY_RGB):
         """Paragraphes et listes ; une puce par ligne « - » ou « 1. »."""
-        for line in clean(text).split('\n'):
+        for line in clean(tr(text)).split('\n'):
             if not line.strip():
                 continue
             bullet = re.match(r'^(\s*)(-|\d+\.)\s+(.*)$', line)
@@ -201,7 +204,7 @@ class Report(FPDF):
         self.set_fill_color(*fill)
         self.set_font('DejaVu', '', 8.5)
         self.set_text_color(*NAVY_RGB)
-        self.multi_cell(0, 4.6, clean(text), markdown=True, fill=True, align='L', new_x='LMARGIN', new_y='NEXT')
+        self.multi_cell(0, 4.6, clean(tr(text)), markdown=True, fill=True, align='L', new_x='LMARGIN', new_y='NEXT')
         self.ln(1.5)
 
     def image_png(self, png):
@@ -227,6 +230,11 @@ def filters_lines(state, scope, names):
 
 
 def build(pages, state, scope, logo=None, footer=''):
+    with using_language(state.get('lang', language())):
+        return _build(pages, state, scope, logo, footer)
+
+
+def _build(pages, state, scope, logo=None, footer=''):
     """pages = [(nom de page, éléments enregistrés)] → octets du PDF."""
     names = [n for n, _ in pages]
     pdf = Report(f'Tableau de bord Arcom · {scope} · {date_fr()}', logo, footer)
@@ -237,7 +245,7 @@ def build(pages, state, scope, logo=None, footer=''):
     pdf.ln(2)
     pdf.set_fill_color(229, 240, 255)
     pdf.set_font('DejaVu', 'B', 9)
-    pdf.cell(0, 6, 'Filtres choisis', fill=True, new_x='LMARGIN', new_y='NEXT')
+    pdf.cell(0, 6, tr('Filtres choisis'), fill=True, new_x='LMARGIN', new_y='NEXT')
     for line in filters_lines(state, scope, names):
         pdf.para(line, 8.5)
     pdf.para('Repère bleu « Filtre Âge appliqué » : le graphique suit le filtre. Repère gris : source externe ou chiffre tous '

@@ -4,6 +4,8 @@
 Les chiffres viennent des CSV de data_longues/, produits par analysis/vague2/build_infos_complementaires.py.
 """
 import pandas as pd
+from i18n import t, language
+from arcom_tables import nfr
 from arcom_tables import LONG, fr, pct
 
 ONGLETS = ['Fausses informations', 'Couverture des sujets', 'Présidentielle 2027']
@@ -123,6 +125,9 @@ def _climat_block(st, df, jeu, mode, period_key, period_label, support, hbars, h
     top = sub.sort_values('valeur', ascending=False).iloc[0]
     what = 'cas' if mesure == 'volume' else 'cas par heure de climat'
     title = f"{top.chaine} : {fr(float(top.valeur), digits)} {what} de mésinformation climatique ({when})"
+    if language() == 'en':
+        measure = 'cases' if mesure == 'volume' else 'cases per hour of climate coverage'
+        title = f"{top.chaine}: {fr(float(top.valeur), digits)} climate misinformation {measure} ({t(when)})"
     with card():
         head(title, badge)
         table = _bars(sub.chaine, sub.valeur)
@@ -233,11 +238,11 @@ def _fausses(st, data, hbars, head, card, lecture, details, recording, long_data
         for r in ordered.itertuples(index=False):
             url = r.url if isinstance(r.url, str) and r.url.startswith('http') else ''
             title = f'[{r.titre}]({url})' if url else str(r.titre)
-            when = f' — publié le {r.publie}' if isinstance(r.publie, str) and r.publie else ''
-            lines.append(f'- **{r.chaine}** · {int(r.annee)} · {r.type} — {title}{when}')
+            when = t(f' — publié le {r.publie}') if isinstance(r.publie, str) and r.publie else ''
+            lines.append(f'- **{t(r.chaine)}** · {int(r.annee)} · {t(r.type)} — {title}{when}')
         if not recording():
             with st.expander(f'Voir la liste des {len(view)} décisions (titres et liens)'):
-                st.markdown('\n'.join(lines))
+                st.markdown('\n'.join(lines), translate=False)
     details(
         "Le script d’origine comptait « chaîne info » comme CNews. Le titre du 8 mars 2023 désigne LCI : c’est corrigé à l’affichage.",
         "La page « 24h Pujadas » (2024) ne nomme pas la chaîne : elle reste non rattachée.",
@@ -250,7 +255,7 @@ def _fausses(st, data, hbars, head, card, lecture, details, recording, long_data
                "Les motifs diffèrent : ces montants ne se comparent pas d’une chaîne à l’autre, et ne s’ajoutent pas au décompte des pages.")
     for r in data['sanctions'].sort_values(['annee', 'chaine']).itertuples(index=False):
         if r.unite == 'euros':
-            amount = f"{int(r.valeur):,}".replace(',', ' ') + ' €'
+            amount = nfr(r.valeur) + ' €'
             st.markdown(f"- **{r.chaine}, {int(r.annee)} : {amount}.** {r.notes}")
         else:
             st.markdown(f"- **BFMTV, {int(r.annee)} : une mise en demeure** pour honnêteté ({r.notes}).")
